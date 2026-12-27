@@ -1,12 +1,12 @@
-# auto-classified boundaries (step 2)
+# auto-classified boundaries (step 2, fixed)
 # review entries manually
-app/src/androidTest/java/uk/org/openseizuredetector/MlModelManagerInstrumentedTest.java = review
-app/src/androidTest/java/uk/org/openseizuredetector/ble/BLEScanActivityTest.java = review
+app/src/androidTest/java/uk/org/openseizuredetector/MlModelManagerInstrumentedTest.java = test
+app/src/androidTest/java/uk/org/openseizuredetector/ble/BLEScanActivityTest.java = test
 app/src/androidTest/java/uk/org/openseizuredetector/datasource/SdDataSourceBLE2Test.java = backend
 app/src/androidTest/java/uk/org/openseizuredetector/datasource/SdDataSourceBLETest.java = backend
-app/src/androidTest/java/uk/org/openseizuredetector/integration/StartupHttpIntegrationTest.java = review
+app/src/androidTest/java/uk/org/openseizuredetector/integration/StartupHttpIntegrationTest.java = test
 app/src/androidTest/java/uk/org/openseizuredetector/utils/SdServerCompatTest.java = backend
-app/src/main/java/com/rohitss/uceh/UCEDefaultActivity.java = review
+app/src/main/java/com/rohitss/uceh/UCEDefaultActivity.java = frontend
 app/src/main/java/com/rohitss/uceh/UCEHandler.java = review
 app/src/main/java/fi/iki/elonen/NanoHTTPD.java = review
 app/src/main/java/uk/org/openseizuredetector/openseizuredetector/AWSdComms.java = review
@@ -17,7 +17,7 @@ app/src/main/java/uk/org/openseizuredetector/openseizuredetector/AmbientTemperat
 app/src/main/java/uk/org/openseizuredetector/openseizuredetector/AndroidSdService.java = backend
 app/src/main/java/uk/org/openseizuredetector/openseizuredetector/AndroidSensor.java = review
 app/src/main/java/uk/org/openseizuredetector/openseizuredetector/ConnectionReceiver.java = backend
-app/src/main/java/uk/org/openseizuredetector/openseizuredetector/Constants.java = review
+app/src/main/java/uk/org/openseizuredetector/openseizuredetector/Constants.java = shared
 app/src/main/java/uk/org/openseizuredetector/openseizuredetector/CryptoUtil.java = backend
 app/src/main/java/uk/org/openseizuredetector/openseizuredetector/EncryptedSettingsManager.java = review
 app/src/main/java/uk/org/openseizuredetector/openseizuredetector/EnvironmentalPressureSensor.java = review
@@ -93,20 +93,20 @@ app/src/main/java/uk/org/openseizuredetector/openseizuredetector/utils/CircBuf.j
 app/src/main/java/uk/org/openseizuredetector/openseizuredetector/utils/CircBufHistoryLoader.java = review
 app/src/main/java/uk/org/openseizuredetector/openseizuredetector/utils/CircBufPersistenceManager.java = review
 app/src/main/java/uk/org/openseizuredetector/openseizuredetector/utils/LocationFinder.java = review
-app/src/main/java/uk/org/openseizuredetector/openseizuredetector/utils/OsdUtil.java = review
+app/src/main/java/uk/org/openseizuredetector/openseizuredetector/utils/OsdUtil.java = shared
 app/src/main/java/uk/org/openseizuredetector/openseizuredetector/utils/PersistentFileLogger.java = review
 app/src/main/java/uk/org/openseizuredetector/openseizuredetector/utils/PreferenceUtils.java = review
 app/src/main/java/uk/org/openseizuredetector/openseizuredetector/utils/SdLocationReceiver.java = review
 app/src/main/java/uk/org/openseizuredetector/openseizuredetector/utils/SdServerCompat.java = backend
 app/src/main/java/uk/org/openseizuredetector/openseizuredetector/utils/SettingsUtil.java = review
 app/src/main/java/uk/org/openseizuredetector/openseizuredetector/webserver/SdWebServer.java = backend
-app/src/test/java/uk/org/openseizuredetector/CircBufTest.java = review
-app/src/test/java/uk/org/openseizuredetector/MlModelManagerTest.java = review
-app/src/test/java/uk/org/openseizuredetector/SdAlgFallTest.java = review
-app/src/test/java/uk/org/openseizuredetector/SdAlgHrTest.java = review
-app/src/test/java/uk/org/openseizuredetector/SdAlgOsdTest.java = review
-app/src/test/java/uk/org/openseizuredetector/SdDataHistoryFallTest.java = review
-app/src/test/java/uk/org/openseizuredetector/SeizureDetectorTest.java = review
-app/src/test/java/uk/org/openseizuredetector/VotingStrategyTest.java = review
+app/src/test/java/uk/org/openseizuredetector/CircBufTest.java = test
+app/src/test/java/uk/org/openseizuredetector/MlModelManagerTest.java = test
+app/src/test/java/uk/org/openseizuredetector/SdAlgFallTest.java = test
+app/src/test/java/uk/org/openseizuredetector/SdAlgHrTest.java = test
+app/src/test/java/uk/org/openseizuredetector/SdAlgOsdTest.java = test
+app/src/test/java/uk/org/openseizuredetector/SdDataHistoryFallTest.java = test
+app/src/test/java/uk/org/openseizuredetector/SeizureDetectorTest.java = test
+app/src/test/java/uk/org/openseizuredetector/VotingStrategyTest.java = test
 app/src/test/java/uk/org/openseizuredetector/datasource/SdDataSourceNetworkTest.java = backend
 app/src/test/java/uk/org/openseizuredetector/webserver/SdWebServerConfigTest.java = backend
