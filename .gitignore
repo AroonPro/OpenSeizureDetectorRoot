@@ -8,5 +8,8 @@ app/build
 app/app.iml
 app/release/output-metadata.json
 app/google-services.json
-*#
 
+# OSD Sensitive Configs
+app/src/main/java/uk/org/openseizuredetector/openseizuredetector/SshKeyConfig.java
+
+*#

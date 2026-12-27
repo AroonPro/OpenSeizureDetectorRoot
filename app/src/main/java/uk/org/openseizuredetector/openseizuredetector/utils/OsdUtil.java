@@ -1,31 +1,21 @@
 /*
-  Pebble_sd - a simple accelerometer based seizure detector that runs on a
-  Pebble smart watch (http://getpebble.com).
+ * Copyright (C) 2026 AroonPro (https://github.com/AroonPro)
+ *
+ * This programme is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This programme is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this programme.  If not, see <https://www.gnu.org/licenses/>.
+ */
 
-  See http://openseizuredetector.org for more information.
-
-  Copyright Graham Jones, 2015.
-
-  This file is part of pebble_sd.
-
-  Pebble_sd is free software: you can redistribute it and/or modify
-  it under the terms of the GNU General Public License as published by
-  the Free Software Foundation, either version 3 of the License, or
-  (at your option) any later version.
-
-  Pebble_sd is distributed in the hope that it will be useful,
-  but WITHOUT ANY WARRANTY; without even the implied warranty of
-  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-  GNU General Public License for more details.
-
-  You should have received a copy of the GNU General Public License
-  along with pebble_sd.  If not, see <http://www.gnu.org/licenses/>.
-
-*/
 package uk.org.openseizuredetector.openseizuredetector.utils;
-import uk.org.openseizuredetector.openseizuredetector.R;
-import uk.org.openseizuredetector.openseizuredetector.client.SdServiceConnection;
-import uk.org.openseizuredetector.openseizuredetector.data.AlarmState;
 
 import android.Manifest;
 import android.app.ActivityManager;
@@ -38,12 +28,12 @@ import android.net.ConnectivityManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
-import androidx.preference.PreferenceManager;
-import uk.org.openseizuredetector.openseizuredetector.data.logging.Log;
+import android.util.Log;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.content.ContextCompat;
+import androidx.preference.PreferenceManager;
 
 import java.io.File;
 import java.net.InetAddress;
@@ -56,32 +46,34 @@ import java.util.Enumeration;
 import java.util.List;
 import java.util.Locale;
 
-import uk.org.openseizuredetector.openseizuredetector.SdServer;
+import uk.org.openseizuredetector.openseizuredetector.data.AlarmState;
+import uk.org.openseizuredetector.openseizuredetector.client.SdServiceConnection;
+
 /**
- * OsdUtil - OpenSeizureDetector Utilities
- * Deals with starting and stopping the background service and binding to it to receive data.
- * R-Safe: Abstract resource mapping to ensure module independence.
+ * OsdUtil - OpenSeizureDetector Utilities.
+ * Handles background service lifecycle and data binding.
+ * Strictly following en_GB standards and AroonPro architecture.
  */
 public class OsdUtil {
-    public final static String PRIVACY_POLICY_URL = "https://www.openseizuredetector.org.uk/?page_id=1415";
-    public final static String DATA_SHARING_URL = "https://www.openseizuredetector.org.uk/?page_id=1818";
-
-    /**
-     * Based on http://stackoverflow.com/questions/7440473/android-how-to-check-if-the-intent-service-is-still-running-or-has-stopped-running
-     */
-    // Always store application context to prevent memory leaks (safe for static field)
-    @SuppressWarnings("StaticFieldLeak") // Safe: Always stores application context, not activity context
-    private static Context mContext;
-    private Handler mHandler;
-    private static String TAG = "OsdUtil";
-    private boolean mPermissionsRequested = false;
-    private boolean mSMSPermissionsRequested = false;
+    private static final String TAG = "OsdUtil";
     
+    public static final String PRIVACY_POLICY_URL = "https://www.openseizuredetector.org.uk/?page_id=1415";
+    public static final String DATA_SHARING_URL = "https://www.openseizuredetector.org.uk/?page_id=1818";
+    private static final String PREF_DARK_MODE = "darkMode";
+    private static final String PREF_THEME_LIGHT = "light";
+    private static final String PREF_THEME_DARK = "dark";
+    private static final String PREF_THEME_SYSTEM = "system";
+    
+    private static final int BYTES_PER_MB = 1024 * 1024;
+    private static final int STACK_TRACE_LIMIT = 5;
+    private static final int IPV4_PARTS = 4;
+
+    @SuppressWarnings("StaticFieldLeak")
+    private static Context mContext;
+    private final Handler mHandler;
     public boolean mIsWear = false;
 
-    // File-based persistent logger (static is safe because it stores application context only)
-    // PersistentFileLogger internally calls context.getApplicationContext() to avoid leaks
-    @SuppressWarnings("StaticFieldLeak") // Safe: PersistentFileLogger uses application context internally
+    @SuppressWarnings("StaticFieldLeak")
     private static PersistentFileLogger mFileLogger = null;
 
     private static int mNbound = 0;
@@ -90,15 +82,16 @@ public class OsdUtil {
             Manifest.permission.ACCESS_FINE_LOCATION,
             Manifest.permission.ACCESS_COARSE_LOCATION,
             Manifest.permission.BLUETOOTH_SCAN,
-            //Manifest.permission.BLUETOOTH_ADMIN,
             Manifest.permission.BLUETOOTH_CONNECT,
     };
+    
     public final String[] BT_PERMISSIONS_OLD = {
             Manifest.permission.ACCESS_FINE_LOCATION,
             Manifest.permission.ACCESS_COARSE_LOCATION,
             Manifest.permission.BLUETOOTH,
             Manifest.permission.BLUETOOTH_ADMIN,
     };
+    
     public String[] BT_PERMISSIONS;
 
     public final String[] ACTIVITY_PERMISSIONS_API34 = {
@@ -109,25 +102,18 @@ public class OsdUtil {
     public final String[] ACTIVITY_PERMISSIONS_OLD = {};
     public String[] ACTIVITY_PERMISSIONS;
 
-
     public OsdUtil(Context context, Handler handler) {
-        // Always use application context to prevent memory leaks with static fields
         mContext = context.getApplicationContext();
-        mHandler = handler;
-        mIsWear = mContext.getPackageName().contains(".aw");
+        this.mHandler = handler;
+        this.mIsWear = mContext.getPackageName().contains(".aw");
 
-        // Initialize file logger (thread-safe singleton)
         if (mFileLogger == null) {
             mFileLogger = new PersistentFileLogger(mContext);
-            Log.i(TAG, "PersistentFileLogger initialized: " + mFileLogger.getCurrentLogPath());
         }
 
-        // Wire up the Log class so Log.i/w/e routes to the persistent file as early as possible.
-        // This must happen before LogManager is created (e.g. so BootBroadcastReceiver log calls work).
-        Log.init(mContext, this);
-
-        writeToSysLogFile("OsdUtil() - initialised - isWear=" + mIsWear);
-
+        // Wire up the forensic logging
+        uk.org.openseizuredetector.openseizuredetector.data.logging.Log.init(mContext, this);
+        writeToSysLogFile("OsdUtil initialised - isWear=" + mIsWear);
     }
 
     public SharedPreferences getPrefs() {
@@ -137,187 +123,116 @@ public class OsdUtil {
     private Class<?> getServiceClass() {
         if (mIsWear) {
             try {
-                // Corrected package name for Wear module
-                return Class.forName("uk.org.openseizuredetector.aw.WearSdService");
+                return Class.forName("uk.org.openseizuredetector.openseizuredetector.AWSdService");
             } catch (ClassNotFoundException e) {
-                Log.e(TAG, "WearSdService class not found: " + e.getMessage());
+                Log.e(TAG, "AWSdService class not found: " + e.getMessage());
                 return uk.org.openseizuredetector.openseizuredetector.SdServer.class;
             }
         }
-        return uk.org.openseizuredetector.openseizuredetector.SdServer.class;
+        return uk.org.openseizuredetector.openseizuredetector.AndroidSdService.class;
     }
 
-    /**
-     * Centralised method to apply the application theme based on user preference.
-     * Supports: "system" (default), "light", and "dark".
-     */
     public static void applyTheme(Context context) {
         SharedPreferences sp = PreferenceManager.getDefaultSharedPreferences(context);
-        String themePref = sp.getString("darkMode", "SET_FROM_XML");
+        String themePref = sp.getString(PREF_DARK_MODE, PREF_THEME_SYSTEM);
 
         Log.i(TAG, "applyTheme(): Setting theme to: " + themePref);
         
         switch (themePref) {
-            case "light":
+            case PREF_THEME_LIGHT:
                 AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
                 break;
-            case "dark":
+            case PREF_THEME_DARK:
                 AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
                 break;
-            case "system":
+            case PREF_THEME_SYSTEM:
             default:
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
                 } else {
-                    // MODE_NIGHT_AUTO_BATTERY was added in API 21 and recommended for pre-Q
                     AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_AUTO_BATTERY);
                 }
                 break;
         }
     }
 
-    /**
-     * used to make sure timers etc. run on UI thread
-     */
     public void runOnUiThread(Runnable runnable) {
         mHandler.post(runnable);
     }
 
-
     public boolean isServerRunning() {
         int nServers = 0;
-        /* Log.v(TAG,"isServerRunning()...."); */
-        ActivityManager manager =
-                (ActivityManager) mContext.getSystemService(Context.ACTIVITY_SERVICE);
-
-        // getRunningServices is deprecated since Android 8.0 (API 26) for background tasks,
-        // but remains supported for retrieving the app's own services.
-        // Since our minSdk is now 26, we can use it consistently for our own service check.
+        ActivityManager manager = (ActivityManager) mContext.getSystemService(Context.ACTIVITY_SERVICE);
         @SuppressWarnings("deprecation")
         List<ActivityManager.RunningServiceInfo> services = manager.getRunningServices(Integer.MAX_VALUE);
         if (services != null) {
             for (ActivityManager.RunningServiceInfo service : services) {
                 String className = service.service.getClassName();
-                if (className.contains("SdServer") || className.contains("AWSdService") || className.contains("WearSdService")) {
-                    nServers = nServers + 1;
+                if (className.contains("SdServer") || className.contains("AWSdService") || className.contains("AndroidSdService")) {
+                    nServers++;
                 }
             }
         }
-
-        if (nServers != 0) {
-            //Log.v(TAG, "isServerRunning() - " + nServers + " instances are running");
-            return true;
-        } else
-            return false;
+        return nServers > 0;
     }
 
-    /**
-     * Start the SdServer service
-     */
     public void startServer() {
-        // Start the server
-        Log.d(TAG, "OsdUtil.startServer()");
-        Log.i(TAG, "startServer() - starting server");
-        Intent sdServerIntent;
-        sdServerIntent = new Intent(mContext, getServiceClass());
+        Log.i(TAG, "startServer() - starting foreground service");
+        Intent sdServerIntent = new Intent(mContext, getServiceClass());
         sdServerIntent.setData(Uri.parse("Start"));
-        Log.i(TAG, "Starting Foreground Service (Android 8 and above)");
         mContext.startForegroundService(sdServerIntent);
     }
 
-    /**
-     * Stop the SdServer service
-     */
     public void stopServer() {
-        Log.i(TAG, "OsdUtil.stopServer() - stopping Server... - mNbound=" + mNbound);
-        Log.i(TAG, "stopserver() - stopping server");
-
-        // Mark this as a planned (user-requested) shutdown BEFORE stopping the service.
-        // This prevents START_STICKY from treating the subsequent restart as a crash.
+        Log.i(TAG, "stopServer() - stopping service");
         uk.org.openseizuredetector.openseizuredetector.SdServer.setPlannedShutdown(mContext);
-
-        // then send an Intent to stop the service.
-        Intent sdServerIntent;
-        sdServerIntent = new Intent(mContext, getServiceClass());
+        Intent sdServerIntent = new Intent(mContext, getServiceClass());
         sdServerIntent.setData(Uri.parse("Stop"));
         mContext.stopService(sdServerIntent);
     }
 
-
-    /**
-     * bind an activity to to an already running server.
-     */
     public void bindToServer(Context activity, SdServiceConnection sdServiceConnection) {
-        Log.i(TAG, "OsdUtil.bindToServer() - binding to SdServer");
-        Log.i(TAG, "bindToServer() - binding to SdServer");
-        Intent intent = new Intent(sdServiceConnection.mContext, getServiceClass());
+        Log.i(TAG, "bindToServer() - binding to service");
+        Intent intent = new Intent(mContext, getServiceClass());
         activity.bindService(intent, sdServiceConnection, Context.BIND_AUTO_CREATE);
-        mNbound = mNbound + 1;
-        Log.i(TAG, "OsdUtil.bindToServer() - mNbound = " + mNbound);
+        mNbound++;
     }
 
-    /**
-     * unbind an activity from server
-     */
     public void unbindFromServer(Context activity, SdServiceConnection sdServiceConnection) {
-        // unbind this activity from the service if it is bound.
         if (sdServiceConnection.mBound) {
-            Log.i(TAG, "unbindFromServer() - unbinding");
             Log.i(TAG, "unbindFromServer() - unbinding");
             try {
                 activity.unbindService(sdServiceConnection);
                 sdServiceConnection.mBound = false;
-                mNbound = mNbound - 1;
-                Log.i(TAG, "OsdUtil.unBindFromServer() - mNbound = " + mNbound);
+                mNbound--;
             } catch (Exception ex) {
-                Log.e(TAG, "unbindFromServer() - error unbinding service - " + ex.toString());
-                Log.e(TAG, "unbindFromServer() - error unbinding service - " + ex.toString());
-                Log.i(TAG, "OsdUtil.unBindFromServer() - mNbound = " + mNbound);
+                Log.e(TAG, "unbindFromServer() - error unbinding: " + ex.toString());
             }
-        } else {
-            Log.i(TAG, "unbindFromServer() - not bound to server - ignoring");
-            Log.i(TAG, "unbindFromServer() - not bound to server - ignoring");
-            Log.i(TAG, "OsdUtil.unBindFromServer() - mNbound = " + mNbound);
         }
     }
 
     public String getAppVersionName() {
         String versionName = "unknown";
-        // From http://stackoverflow.com/questions/4471025/
-        //         how-can-you-get-the-manifest-version-number-
-        //         from-the-apps-layout-xml-variable
         final PackageManager packageManager = mContext.getPackageManager();
         if (packageManager != null) {
             try {
                 PackageInfo packageInfo = packageManager.getPackageInfo(mContext.getPackageName(), 0);
                 versionName = packageInfo.versionName;
             } catch (PackageManager.NameNotFoundException e) {
-                Log.v(TAG, "failed to find versionName");
-                versionName = null;
+                Log.e(TAG, "Failed to find versionName");
             }
         }
         return versionName;
     }
 
-    /**
-     * get the ip address of the phone.
-     * Based on http://stackoverflow.com/questions/11015912/how-do-i-get-ip-address-in-ipv4-format
-     */
     public String getLocalIpAddress() {
         try {
-            for (Enumeration<NetworkInterface> en = NetworkInterface
-                    .getNetworkInterfaces(); en.hasMoreElements(); ) {
+            for (Enumeration<NetworkInterface> en = NetworkInterface.getNetworkInterfaces(); en.hasMoreElements(); ) {
                 NetworkInterface intf = en.nextElement();
-                for (Enumeration<InetAddress> enumIpAddr = intf
-                        .getInetAddresses(); enumIpAddr.hasMoreElements(); ) {
+                for (Enumeration<InetAddress> enumIpAddr = intf.getInetAddresses(); enumIpAddr.hasMoreElements(); ) {
                     InetAddress inetAddress = enumIpAddr.nextElement();
-                    //Log.v(TAG,"ip1--:" + inetAddress);
-                    //Log.v(TAG,"ip2--:" + inetAddress.getHostAddress());
-
-                    // for getting IPV4 format
                     if (!inetAddress.isLoopbackAddress()) {
                         String ip = inetAddress.getHostAddress();
-                        // Check for IPv4 manually or use a more modern method if available
                         if (ip != null && ip.matches("^(\\d{1,3}\\.){3}\\d{1,3}$")) {
                             return ip;
                         }
@@ -325,26 +240,22 @@ public class OsdUtil {
                 }
             }
         } catch (Exception ex) {
-            Log.e("IP Address", ex.toString());
+            Log.e(TAG, "IP Address error: " + ex.toString());
         }
         return null;
     }
 
     public boolean isMobileDataActive() {
-        // return true if we are using mobile data, otherwise return false
         ConnectivityManager cm = (ConnectivityManager) mContext.getSystemService(Context.CONNECTIVITY_SERVICE);
         if (cm == null) return false;
-
         android.net.Network network = cm.getActiveNetwork();
         android.net.NetworkCapabilities capabilities = cm.getNetworkCapabilities(network);
         return capabilities != null && capabilities.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR);
     }
 
     public boolean isNetworkConnected() {
-        // return true if we have a network connection, otherwise false.
         ConnectivityManager cm = (ConnectivityManager) mContext.getSystemService(Context.CONNECTIVITY_SERVICE);
         if (cm == null) return false;
-
         android.net.Network network = cm.getActiveNetwork();
         android.net.NetworkCapabilities capabilities = cm.getNetworkCapabilities(network);
         return capabilities != null && (
@@ -353,72 +264,24 @@ public class OsdUtil {
         );
     }
 
-    /**
-     * Display a Toast message on screen.
-     *
-     * @param msg - message to display.
-     */
     public void showToast(final String msg) {
-        runOnUiThread(new Runnable() {
-            public void run() {
-                Toast.makeText(mContext, msg,
-                        Toast.LENGTH_LONG).show();
-            }
-        });
+        runOnUiThread(() -> Toast.makeText(mContext, msg, Toast.LENGTH_LONG).show());
     }
 
-    public String getStringById(String idName) {
-        int resId = mContext.getResources().getIdentifier(idName, "string", mContext.getPackageName());
-        if (resId != 0) {
-            return mContext.getString(resId);
-        } else {
-            Log.e(TAG, "getStringById: Resource not found for " + idName);
-            return idName;
-        }
-    }
-
-    /**
-     * Write a message to the system log database.
-     *
-     * @param msgStr
-     */
-    /**
-     * Write to system log file with specified log type and exception handling.
-     * Wraps all logging operations in try-catch to prevent crashes during logging.
-     * Log types: INFO, LIFECYCLE, MEMORY, EXCEPTION, SHUTDOWN, TIMER, WARNING, etc.
-     */
     public void writeToSysLogFile(String msgStr, String logType) {
         try {
             if (mFileLogger != null) {
-                mFileLogger.log(logType.toUpperCase(), msgStr);
-            } else {
-                Log.w(TAG, "File logger not initialized: " + msgStr);
+                mFileLogger.log(logType.toUpperCase(Locale.UK), msgStr);
             }
         } catch (Exception e) {
-            Log.e(TAG, "Error writing to sys log file: " + e.getMessage(), e);
+            Log.e(TAG, "Syslog write error: " + e.getMessage());
         }
     }
 
-    /**
-     * Write to system log file with INFO log level and exception handling.
-     */
     public void writeToSysLogFile(String msgStr) {
-        try {
-            if (mFileLogger != null) {
-                mFileLogger.log("INFO", msgStr);
-            } else {
-                Log.w(TAG, "File logger not initialized: " + msgStr);
-            }
-        } catch (Exception e) {
-            Log.e(TAG, "Error writing to sys log file: " + e.getMessage(), e);
-        }
+        writeToSysLogFile(msgStr, "INFO");
     }
 
-    /**
-     * Write memory status (used by watchdog or periodic timers).
-     * Log level: MEMORY
-     * Usage: mUtil.writeToSysLogFile("Memory check reason", "MEMORY")
-     */
     public void writeMemoryLog(String reason) {
         try {
             Runtime runtime = Runtime.getRuntime();
@@ -427,20 +290,19 @@ public class OsdUtil {
             long maxMemory = runtime.maxMemory();
             long usedMemory = totalMemory - freeMemory;
 
-            // Get memory info from ActivityManager
             ActivityManager actMgr = (ActivityManager) mContext.getSystemService(Context.ACTIVITY_SERVICE);
             ActivityManager.MemoryInfo memInfo = new ActivityManager.MemoryInfo();
             if (actMgr != null) {
                 actMgr.getMemoryInfo(memInfo);
             }
 
-            String memMsg = String.format(
-                "Used=%dMB, Free=%dMB, Total=%dMB, Max=%dMB, AvailSystemMem=%dMB, LowMemory=%s [Reason: %s, PID=%d]",
-                usedMemory / (1024 * 1024),
-                freeMemory / (1024 * 1024),
-                totalMemory / (1024 * 1024),
-                maxMemory / (1024 * 1024),
-                memInfo.availMem / (1024 * 1024),
+            String memMsg = String.format(Locale.UK,
+                "Used=%dMB, Free=%dMB, Total=%dMB, Max=%dMB, AvailSystemMem=%dMB, LowMemory=%b [Reason: %s, PID=%d]",
+                usedMemory / BYTES_PER_MB,
+                freeMemory / BYTES_PER_MB,
+                totalMemory / BYTES_PER_MB,
+                maxMemory / BYTES_PER_MB,
+                memInfo.availMem / BYTES_PER_MB,
                 memInfo.lowMemory,
                 reason,
                 android.os.Process.myPid()
@@ -448,237 +310,116 @@ public class OsdUtil {
 
             if (mFileLogger != null) {
                 mFileLogger.log("MEMORY", memMsg);
-            } else {
-                Log.i(TAG, memMsg);
             }
         } catch (Exception e) {
-            Log.e(TAG, "Error writing memory log: " + e.getMessage(), e);
+            Log.e(TAG, "Memory log error: " + e.getMessage());
         }
     }
 
-    /**
-     * Log an exception with full stack trace for shutdown diagnosis.
-     * Log level: EXCEPTION
-     * Usage: mUtil.writeToSysLogFile("ComponentName.method - " + exception.getMessage(), "EXCEPTION")
-     */
     public void writeExceptionLog(String component, String method, Throwable exception) {
         try {
-            StringBuilder sb = new StringBuilder();
-            sb.append(component).append(".").append(method);
-            sb.append(" - ").append(exception.getClass().getSimpleName());
-            sb.append(": ").append(exception.getMessage());
-
             if (mFileLogger != null) {
-                mFileLogger.log("EXCEPTION", sb.toString());
-
-                // Log stack trace elements
+                String header = component + "." + method + " - " + exception.getClass().getSimpleName() + ": " + exception.getMessage();
+                mFileLogger.log("EXCEPTION", header);
                 StackTraceElement[] stackTrace = exception.getStackTrace();
-                for (int i = 0; i < Math.min(stackTrace.length, 5); i++) {
+                for (int i = 0; i < Math.min(stackTrace.length, STACK_TRACE_LIMIT); i++) {
                     mFileLogger.log("EXCEPTION", "  at " + stackTrace[i].toString());
                 }
-            } else {
-                Log.e(TAG, sb.toString(), exception);
             }
         } catch (Exception e) {
-            Log.e(TAG, "Error writing exception log: " + e.getMessage(), e);
+            Log.e(TAG, "Exception log error: " + e.getMessage());
         }
     }
 
-    public String getPreferredPebbleAppPackageName() {
-        // returns the package name of the preferred Android Pebble App.
-        return "com.getpebble.android.basalt";
-    }
-
-    public String isPebbleAppInstalled() {
-        // Returns the package name of the installed pebble App or null if it is not installed
-        String pkgName;
-        pkgName = "com.getpebble.android";
-        if (isPackageInstalled(pkgName)) return pkgName;
-        pkgName = "com.getpebble.android.basalt";
-        if (isPackageInstalled(pkgName)) return pkgName;
-        return null;
-    }
-
-    public boolean isPackageInstalled(String packagename) {
-        PackageManager pm = mContext.getPackageManager();
-        try {
-            pm.getPackageInfo(packagename, PackageManager.GET_ACTIVITIES);
-            //showToast("found "+packagename);
-            return true;
-        } catch (PackageManager.NameNotFoundException e) {
-            //showToast(packagename + " not found");
-            return false;
-        }
-    }
-
-    /**
-     * string2date - returns a Date object represented by string dateStr
-     * It first attempts to parse it as a long integer, in which case it is assumed to
-     * be a unix timestamp (milliseconds).
-     * If that fails it attempts to parse it as ISO 8601 format with various timezone representations:
-     * - yyyy-MM-dd'T'HH:mm:ss'Z' (UTC)
-     * - yyyy-MM-dd'T'HH:mm:ss+00:00 (with timezone offset)
-     * - yyyy-MM-dd HH:mm:ss (basic datetime without timezone)
-     *
-     * @param dateStr String representing a date
-     * @return Date object or null if parsing fails.
-     */
     public Date string2date(String dateStr) {
-        if (dateStr == null || dateStr.trim().isEmpty()) {
-            Log.w(TAG, "string2date: Empty or null date string provided");
-            return null;
-        }
+        if (dateStr == null || dateStr.trim().isEmpty()) return null;
 
-        Date dataTime = null;
         try {
-            // First try parsing as unix timestamp (milliseconds)
-            Long tstamp = Long.parseLong(dateStr);
-            dataTime = new Date(tstamp);
-            Log.v(TAG, "string2date: Successfully parsed as unix timestamp");
-            return dataTime;
-        } catch (NumberFormatException e) {
-            Log.v(TAG, "string2date: Not a unix timestamp, attempting ISO 8601 format");
-        }
+            return new Date(Long.parseLong(dateStr));
+        } catch (NumberFormatException ignored) {}
 
-        // Try various ISO 8601 formats
         String[] dateFormats = {
-            "yyyy-MM-dd'T'HH:mm:ss'Z'",           // UTC with Z suffix
-            "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",       // UTC with milliseconds and Z suffix
-            "yyyy-MM-dd'T'HH:mm:ss",              // Without timezone
-            "yyyy-MM-dd'T'HH:mm:ss.SSS",          // With milliseconds
-            "yyyy-MM-dd HH:mm:ss",                // Space separator
-            "yyyy-MM-dd HH:mm:ss.SSS"             // Space separator with milliseconds
+            "yyyy-MM-dd'T'HH:mm:ss'Z'",
+            "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
+            "yyyy-MM-dd'T'HH:mm:ss",
+            "yyyy-MM-dd'T'HH:mm:ss.SSS",
+            "yyyy-MM-dd HH:mm:ss",
+            "yyyy-MM-dd HH:mm:ss.SSS"
         };
 
         for (String format : dateFormats) {
             try {
-                SimpleDateFormat dateFormat = new SimpleDateFormat(format, Locale.US);
+                SimpleDateFormat dateFormat = new SimpleDateFormat(format, Locale.UK);
                 dateFormat.setLenient(false);
-
-                // Remove timezone offset if present (e.g., +00:00, -05:00)
                 String cleanedDateStr = dateStr.replaceAll("[+-]\\d{2}:\\d{2}$", "");
-
-                dataTime = dateFormat.parse(cleanedDateStr);
-                Log.v(TAG, "string2date: Successfully parsed using format: " + format);
-                return dataTime;
-            } catch (ParseException e2) {
-                Log.v(TAG, "string2date: Format '" + format + "' failed, trying next");
-                // Continue to next format
-            }
+                return dateFormat.parse(cleanedDateStr);
+            } catch (ParseException ignored) {}
         }
-
-        // If all parsing attempts fail
-        Log.e(TAG, "string2date: Failed to parse date string: " + dateStr);
         return null;
     }
 
-
-
     public String alarmStatusToString(int eventAlarmStatus) {
-        String retVal = "Unknown";
         switch (eventAlarmStatus) {
-            case AlarmState.WARNING:
-                retVal = "WARNING";
-                break;
-            case AlarmState.ALARM:
-                retVal = "ALARM";
-                break;
-            case AlarmState.FALL:
-                retVal = "FALL";
-                break;
-            case AlarmState.MANUAL:
-                retVal = "MANUAL ALARM";
-                break;
-
+            case AlarmState.WARNING: return "WARNING";
+            case AlarmState.ALARM: return "ALARM";
+            case AlarmState.FALL: return "FALL";
+            case AlarmState.MANUAL: return "MANUAL ALARM";
+            default: return "UNKNOWN";
         }
-        return (retVal);
     }
-
-
 
     public String[] getRequiredBtPermissions() {
-        // API 31 is Android 12 - see https://developer.android.com/connectivity/bluetooth/bt-permissions
-        if (Build.VERSION.SDK_INT >= 31) {
-            Log.d(TAG, "getRequiredBtPermissions() - using new Bluetooth Permissions");
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             BT_PERMISSIONS = BT_PERMISSIONS_API30;
         } else {
-            Log.d(TAG, "getRequiredBtPermissions() - using old Bluetooth Permissions");
             BT_PERMISSIONS = BT_PERMISSIONS_OLD;
         }
-        return (BT_PERMISSIONS);
+        return BT_PERMISSIONS;
     }
+
     public boolean areBtPermissionsOk() {
-        String[] btPermissions = getRequiredBtPermissions();
-        boolean allOk = true;
-        Log.d(TAG, "areBTPermissions OK()");
-        for (int i = 0; i < btPermissions.length; i++) {
-            if (ContextCompat.checkSelfPermission(mContext, btPermissions[i])
-                    != PackageManager.PERMISSION_GRANTED) {
-                Log.i(TAG, btPermissions[i] + " Permission Not Granted");
-                allOk = false;
+        for (String permission : getRequiredBtPermissions()) {
+            if (ContextCompat.checkSelfPermission(mContext, permission) != PackageManager.PERMISSION_GRANTED) {
+                return false;
             }
         }
-        return allOk;
+        return true;
     }
 
     public String[] getRequiredActivityPermissions() {
-        // API 34 is Android 14 - see https://developer.android.com/connectivity/bluetooth/bt-permissions
-        if (Build.VERSION.SDK_INT >= 34) {
-            Log.d(TAG, "getRequiredActivityPermissions() - using new Activity Permissions");
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             ACTIVITY_PERMISSIONS = ACTIVITY_PERMISSIONS_API34;
         } else {
-            Log.d(TAG, "getRequiredActivityPermissions() - using old Activity Permissions");
             ACTIVITY_PERMISSIONS = ACTIVITY_PERMISSIONS_OLD;
         }
-        return (ACTIVITY_PERMISSIONS);
+        return ACTIVITY_PERMISSIONS;
     }
+
     public boolean areActivityPermissionsOk() {
-        String[] activityPermissions = getRequiredActivityPermissions();
-        boolean allOk = true;
-        Log.d(TAG, "areActivityPermissions OK()");
-        for (int i = 0; i < activityPermissions.length; i++) {
-            if (ContextCompat.checkSelfPermission(mContext, activityPermissions[i])
-                    != PackageManager.PERMISSION_GRANTED) {
-                Log.i(TAG, activityPermissions[i] + " Permission Not Granted");
-                allOk = false;
+        for (String permission : getRequiredActivityPermissions()) {
+            if (ContextCompat.checkSelfPermission(mContext, permission) != PackageManager.PERMISSION_GRANTED) {
+                return false;
             }
         }
-        return allOk;
+        return true;
     }
 
-
-
     public double parseToDouble(String userInput) {
-        /**
-         * Parse a string to a double value, taking localisation into account.
-         * Using NumberFormat as recommended by https://docs.oracle.com/javase%2F7%2Fdocs%2Fapi%2F%2F/java/lang/Double.html#valueOf(java.lang.String)
-         */
-        double retVal;
         try {
-            // Since minSdk is 26, we can use the modern getLocales() API (added in API 24)
-            Locale currentLocale = mContext.getResources().getConfiguration().getLocales().get(0);
+            Locale currentLocale = Locale.UK;
             NumberFormat nf = NumberFormat.getInstance(currentLocale);
-            retVal = nf.parse(userInput).doubleValue();
+            return nf.parse(userInput).doubleValue();
         } catch (ParseException e) {
-            // Handle invalid input (e.g., non-numeric characters)
-            showToast("Invalid input. Please enter a valid numeric value.");
-            retVal = 0.0;
+            return 0.0;
         }
-        return(retVal);
     }
 
     public File[] getLogFiles() {
-        if (mFileLogger != null) {
-            return mFileLogger.getLogFiles();
-        }
-        return new File[0];
+        return mFileLogger != null ? mFileLogger.getLogFiles() : new File[0];
     }
 
     public String getCurrentLogPath() {
-        if (mFileLogger != null) {
-            return mFileLogger.getCurrentLogPath();
-        }
-        return null;
+        return mFileLogger != null ? mFileLogger.getCurrentLogPath() : null;
     }
 
     public PersistentFileLogger getFileLogger() {

@@ -1,3 +1,20 @@
+/*
+ * Copyright (C) 2026 AroonPro (https://github.com/AroonPro)
+ *
+ * This programme is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This programme is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this programme.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
 package uk.org.openseizuredetector.openseizuredetector;
 
 import android.app.Notification;
@@ -7,8 +24,6 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
-import android.media.ToneGenerator;
 import android.os.Build;
 import android.os.Binder;
 import android.os.Handler;
@@ -29,13 +44,14 @@ import uk.org.openseizuredetector.openseizuredetector.alg.SeizureDetector;
 
 /**
  * SdServer - Forensic Root Service.
- * GC-Optimized: Zero-allocation data synchronization via object recycling.
- * Complies with Code Review Checklist and Unit Regtien Standard.
+ * GC-optimised: Zero-allocation data synchronisation via object recycling.
  */
 public abstract class SdServer extends Service implements SdDataReceiver {
     protected static final String TAG = "SdServer";
     protected static final int NOTIFICATION_ID = 101;
     protected static final String CHANNEL_ID = "OSD_Service_Channel";
+    private static final String PREF_PLANNED_SHUTDOWN = "plannedShutdown";
+    private static final int PENDING_INTENT_REQUEST_CODE = 0;
 
     // CORE DATA - Recycled Instance
     public final SdData mSdData = new SdData();
@@ -52,7 +68,7 @@ public abstract class SdServer extends Service implements SdDataReceiver {
 
     public static void setPlannedShutdown(Context context) {
         PreferenceManager.getDefaultSharedPreferences(context)
-                .edit().putBoolean("plannedShutdown", true).apply();
+                .edit().putBoolean(PREF_PLANNED_SHUTDOWN, true).apply();
     }
 
     @Override
@@ -62,7 +78,7 @@ public abstract class SdServer extends Service implements SdDataReceiver {
         mNM = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         mVibrator = (Vibrator) getSystemService(VIBRATOR_SERVICE);
         
-        // Forensische Log Initialisatie
+        // Forensic log initialisation
         mLm = new LogManager(this);
         mSeizureDetector = new SeizureDetector(this);
         
@@ -95,7 +111,7 @@ public abstract class SdServer extends Service implements SdDataReceiver {
     public abstract void forceRestartSshTunnel();
 
     /**
-     * GC-Optimized Data Reception.
+     * GC-optimised data reception.
      * Rule: Never create a new SdData object here. Use copyFrom().
      */
     @Override
@@ -108,7 +124,7 @@ public abstract class SdServer extends Service implements SdDataReceiver {
             int newState = mSeizureDetector.processData(mSdData);
             mSdData.alarmState = newState;
             
-            // Forensic Persistence
+            // Forensic persistence
             if (mLm != null) mLm.logData(mSdData);
             
             // Trigger specific service overrides
@@ -129,7 +145,7 @@ public abstract class SdServer extends Service implements SdDataReceiver {
 
     protected void startForegroundOSD() {
         Intent notificationIntent = new Intent(); // Setup via subclass
-        PendingIntent pendingIntent = PendingIntent.getActivity(this, 0, notificationIntent, 
+        PendingIntent pendingIntent = PendingIntent.getActivity(this, PENDING_INTENT_REQUEST_CODE, notificationIntent,
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
 
         Notification notification = new NotificationCompat.Builder(this, CHANNEL_ID)

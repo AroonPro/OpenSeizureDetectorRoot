@@ -1,50 +1,85 @@
+/*
+ * Copyright (C) 2026 AroonPro (https://github.com/AroonPro)
+ *
+ * This programme is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This programme is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this programme.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
 package uk.org.openseizuredetector.openseizuredetector.alg;
 
 import android.content.Context;
-import uk.org.openseizuredetector.openseizuredetector.data.logging.Log;
+import android.util.Log;
 
 import org.jtransforms.fft.DoubleFFT_1D;
 
 import java.util.Arrays;
 
 import uk.org.openseizuredetector.openseizuredetector.data.SdData;
+import uk.org.openseizuredetector.openseizuredetector.data.AlarmState;
 
 /**
  * OpenSeizureDetector (OSD) algorithm - frequency-based seizure detection.
- * Optimized for GC: Reuses FFT instances and buffers to eliminate heap churn in hot paths.
- * Compliance: Unit Regtien Forensic Standard / Code Review Checklist.
+ * Optimised for GC: Reuses FFT instances and buffers to eliminate heap churn in hot paths.
  */
 public class SdAlgOsd extends SdAlgBase {
-    private final static String TAG = "SdAlgOsd";
+    private static final String TAG = "SdAlgOsd";
+
+    // Constants to avoid magic numbers
     private static final int ACCEL_SCALE_FACTOR = 1000;
     private static final int SIMPLE_SPEC_FMAX = 10;
+    private static final short DEFAULT_SAMPLE_FREQ = 25;
+    private static final short DEFAULT_FREQ_CUTOFF = 12;
+    private static final short RATIO_MULTIPLIER = 10;
+
+    private static final String PREF_ALARM_THRESH = "AlarmThresh";
+    private static final String PREF_ALARM_RATIO_THRESH = "AlarmRatioThresh";
+    private static final String PREF_ALARM_FREQ_MIN = "AlarmFreqMin";
+    private static final String PREF_ALARM_FREQ_MAX = "AlarmFreqMax";
+
+    private static final String DEFAULT_ALARM_THRESH = "500";
+    private static final String DEFAULT_ALARM_RATIO_THRESH = "57";
+    private static final String DEFAULT_ALARM_FREQ_MIN = "3";
+    private static final String DEFAULT_ALARM_FREQ_MAX = "8";
 
     private short mAlarmThresh;
     private short mAlarmRatioThresh;
     private short mAlarmFreqMin;
     private short mAlarmFreqMax;
-    private short mFreqCutoff = 12;
-    private short mSampleFreq = 25;
+    private short mFreqCutoff = DEFAULT_FREQ_CUTOFF;
+    private short mSampleFreq = DEFAULT_SAMPLE_FREQ;
 
-    // GC-Optimized: Pre-allocated members
+    // Optimised members for GC
     private DoubleFFT_1D mFftEngine;
     private double[] mFftBuffer;
     private int mCachedNSamp = -1;
 
     public SdAlgOsd(Context context) {
         super(context);
-        Log.d(TAG, "SdAlgOsd Constructor - Initializing Forensic Engine");
+        Log.d(TAG, "SdAlgOsd Constructor - Initialising Forensic Engine");
         updatePrefs();
     }
 
     private void updatePrefs() {
         try {
-            mAlarmThresh = Short.parseShort(mSP.getString("AlarmThresh", "500"));
-            mAlarmRatioThresh = Short.parseShort(mSP.getString("AlarmRatioThresh", "57"));
-            mAlarmFreqMin = Short.parseShort(mSP.getString("AlarmFreqMin", "3"));
-            mAlarmFreqMax = Short.parseShort(mSP.getString("AlarmFreqMax", "8"));
+            mAlarmThresh = Short.parseShort(mSP.getString(PREF_ALARM_THRESH, DEFAULT_ALARM_THRESH));
+            mAlarmRatioThresh = Short.parseShort(mSP.getString(PREF_ALARM_RATIO_THRESH, DEFAULT_ALARM_RATIO_THRESH));
+            mAlarmFreqMin = Short.parseShort(mSP.getString(PREF_ALARM_FREQ_MIN, DEFAULT_ALARM_FREQ_MIN));
+            mAlarmFreqMax = Short.parseShort(mSP.getString(PREF_ALARM_FREQ_MAX, DEFAULT_ALARM_FREQ_MAX));
         } catch (Exception ex) {
-            mAlarmThresh = 500; mAlarmRatioThresh = 57; mAlarmFreqMin = 3; mAlarmFreqMax = 8;
+            mAlarmThresh = Short.parseShort(DEFAULT_ALARM_THRESH);
+            mAlarmRatioThresh = Short.parseShort(DEFAULT_ALARM_RATIO_THRESH);
+            mAlarmFreqMin = Short.parseShort(DEFAULT_ALARM_FREQ_MIN);
+            mAlarmFreqMax = Short.parseShort(DEFAULT_ALARM_FREQ_MAX);
         }
     }
 
@@ -61,7 +96,7 @@ public class SdAlgOsd extends SdAlgBase {
 
     @Override
     public int processSdData(SdData sdData) {
-        if (sdData.mNsamp <= 0) return 0;
+        if (sdData.mNsamp <= 0) return AlarmState.OK;
 
         try {
             // RECYCLING: Only re-allocate FFT engine if sample size changed
@@ -72,7 +107,7 @@ public class SdAlgOsd extends SdAlgBase {
                 mCachedNSamp = sdData.mNsamp;
             }
 
-            mSampleFreq = 25;
+            mSampleFreq = DEFAULT_SAMPLE_FREQ;
             double freqRes = 1.0 * mSampleFreq / sdData.mNsamp;
 
             int nMin = freq2FftBin(mAlarmFreqMin, mSampleFreq, sdData.mNsamp);
@@ -130,12 +165,12 @@ public class SdAlgOsd extends SdAlgBase {
             if (sdData.specPower == 0) sdData.specPower = 1;
 
             boolean inAlarm = (sdData.roiPower > mAlarmThresh) && 
-                              ((10 * sdData.roiPower / sdData.specPower) > mAlarmRatioThresh);
+                              ((RATIO_MULTIPLIER * sdData.roiPower / sdData.specPower) > mAlarmRatioThresh);
 
-            return inAlarm ? 2 : 0;
+            return inAlarm ? AlarmState.ALARM : AlarmState.OK;
         } catch (Exception e) {
-            Log.e(TAG, "Forensic Analysis Fail: " + e.getMessage());
-            return 0;
+            Log.e(TAG, "Analysis failure: " + e.getMessage());
+            return AlarmState.OK;
         }
     }
 

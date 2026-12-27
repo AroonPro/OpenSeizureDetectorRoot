@@ -1,3 +1,20 @@
+/*
+ * Copyright (C) 2026 AroonPro (https://github.com/AroonPro)
+ *
+ * This programme is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This programme is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this programme.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
 package uk.org.openseizuredetector.openseizuredetector;
 
 import android.annotation.SuppressLint;
@@ -27,8 +44,9 @@ import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509TrustManager;
 
 /**
- * SshClient - Robust SSH tunneling for Wear OS.
+ * SshClient - Robust SSH tunnelling for Wear OS.
  * Enhanced with port cleanup for both Local (L) and Remote (R) tunnels.
+ * Stricly following en_GB standards and AroonPro architecture.
  */
 public class SshClient {
     private static final String TAG = "SshClient";
@@ -37,6 +55,14 @@ public class SshClient {
     private static final String KEX_ALGS = "ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group14-sha256";
     private static final String HOST_KEY_ALGS = "ecdsa-sha2-nistp256,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,rsa-sha2-512,rsa-sha2-256,ssh-rsa";
     private static final String PUBKEY_ALGS = "ecdsa-sha2-nistp256,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,rsa-sha2-512,rsa-sha2-256,ssh-rsa";
+
+    // Constants for magic numbers
+    private static final int SSH_CONNECT_TIMEOUT_MS = 30000;
+    private static final int SSH_KEEPALIVE_INTERVAL_MS = 30000;
+    private static final int REMOTE_COMMAND_TIMEOUT_MS = 5000;
+    private static final int CLEANUP_DELAY_MS = 1000;
+    private static final int COMMAND_EXECUTION_DELAY_MS = 500;
+    private static final String SSL_PROTOCOL = "SSL";
 
     private final Context mContext;
     private final RequestQueue mQueue;
@@ -60,7 +86,7 @@ public class SshClient {
                     public void checkServerTrusted(X509Certificate[] certs, String authType) {}
                 }
             };
-            SSLContext sc = SSLContext.getInstance("SSL");
+            SSLContext sc = SSLContext.getInstance(SSL_PROTOCOL);
             sc.init(null, trustAllCerts, new SecureRandom());
             HttpsURLConnection.setDefaultSSLSocketFactory(sc.getSocketFactory());
             return Volley.newRequestQueue(context, new HurlStack(null, sc.getSocketFactory()));
@@ -89,8 +115,8 @@ public class SshClient {
                 config.put("server_host_key", HOST_KEY_ALGS);
                 config.put("PubkeyAcceptedAlgorithms", PUBKEY_ALGS);
                 mSession.setConfig(config);
-                mSession.setServerAliveInterval(30000); // 30s keepalive
-                mSession.connect(30000);
+                mSession.setServerAliveInterval(SSH_KEEPALIVE_INTERVAL_MS);
+                mSession.connect(SSH_CONNECT_TIMEOUT_MS);
 
                 // Stage 1: Remote Cleanup for R tunnels (Server side)
                 if (cluster.tunnels != null) {
@@ -100,7 +126,13 @@ public class SshClient {
                             String trimmedT = t.trim();
                             if (trimmedT.startsWith("R")) {
                                 String[] p = trimmedT.substring(1).split(":");
-                                String port = (p.length == 3) ? p[0] : (p.length == 4 ? p[1] : null);
+                                String port = null;
+                                // Robust index handling for R:remotePort:targetHost:targetPort or R:bindAddr:remotePort:targetHost:targetPort
+                                if (p.length == 3) {
+                                    port = p[0];
+                                } else if (p.length == 4) {
+                                    port = p[1];
+                                }
                                 if (port != null) sb.append("fuser -k -n tcp ").append(port).append(" 2>/dev/null; ");
                             }
                         }
@@ -108,7 +140,7 @@ public class SshClient {
                     if (sb.length() > 0) {
                         Log.d(TAG, "Cleaning up remote ports: " + sb);
                         executeRemoteCommand(sb.toString() + "true");
-                        Thread.sleep(1000);
+                        Thread.sleep(CLEANUP_DELAY_MS);
                     }
                 }
 
@@ -141,11 +173,15 @@ public class SshClient {
             String targetHost;
             int targetPort;
 
-            if (p.length == 3) {
+            // Handle formats L:localPort:targetHost:targetPort or L:localBindAddr:localPort:targetHost:targetPort
+            final int L_TUNNEL_PARTS_SHORT = 3;
+            final int L_TUNNEL_PARTS_LONG = 4;
+
+            if (p.length == L_TUNNEL_PARTS_SHORT) {
                 localPort = Integer.parseInt(p[0]);
                 targetHost = p[1];
                 targetPort = Integer.parseInt(p[2]);
-            } else if (p.length == 4) {
+            } else if (p.length == L_TUNNEL_PARTS_LONG) {
                 localBindAddr = p[0];
                 localPort = Integer.parseInt(p[1]);
                 targetHost = p[2];
@@ -169,11 +205,14 @@ public class SshClient {
             String targetHost;
             int targetPort;
             
-            if (p.length == 3) {
+            final int R_TUNNEL_PARTS_SHORT = 3;
+            final int R_TUNNEL_PARTS_LONG = 4;
+
+            if (p.length == R_TUNNEL_PARTS_SHORT) {
                 remotePort = Integer.parseInt(p[0]);
                 targetHost = p[1];
                 targetPort = Integer.parseInt(p[2]);
-            } else if (p.length == 4) {
+            } else if (p.length == R_TUNNEL_PARTS_LONG) {
                 remoteBindAddr = p[0];
                 remotePort = Integer.parseInt(p[1]);
                 targetHost = p[2];
@@ -197,8 +236,8 @@ public class SshClient {
         try {
             ChannelExec channel = (ChannelExec) mSession.openChannel("exec");
             channel.setCommand(cmd);
-            channel.connect(5000);
-            Thread.sleep(500);
+            channel.connect(REMOTE_COMMAND_TIMEOUT_MS);
+            Thread.sleep(COMMAND_EXECUTION_DELAY_MS);
             channel.disconnect();
         } catch (Exception e) { Log.e(TAG, "Command failed: " + e.getMessage()); }
     }

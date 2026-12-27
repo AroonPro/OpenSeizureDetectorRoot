@@ -1,3 +1,20 @@
+/*
+ * Copyright (C) 2026 AroonPro (https://github.com/AroonPro)
+ *
+ * This programme is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This programme is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this programme.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
 package uk.org.openseizuredetector.openseizuredetector;
 
 import android.Manifest;
@@ -10,14 +27,20 @@ import android.util.Log;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 
+import uk.org.openseizuredetector.openseizuredetector.data.SdData;
+import uk.org.openseizuredetector.openseizuredetector.data.AlarmState;
+import uk.org.openseizuredetector.openseizuredetector.datasource.SdDataSource;
 import uk.org.openseizuredetector.openseizuredetector.datasource.SdDataSourcePhone;
+import uk.org.openseizuredetector.openseizuredetector.webserver.SdWebServer;
 
 /**
  * AndroidSdService - en_GB
- * Phone implementation inheriting robust SdServer logic with forensic optimizations.
+ * Phone implementation inheriting robust SdServer logic with forensic optimisations.
+ * Strictly following en_GB standards and AroonPro architecture.
  */
 public class AndroidSdService extends SdServer {
     private static final String TAG = "AndroidSdService";
+    private static final int DEFAULT_WEB_SERVER_PORT = 8080;
 
     @Override
     protected void onCreateInternal() {
@@ -26,11 +49,12 @@ public class AndroidSdService extends SdServer {
         if (mSdDataSource != null) {
             mSdDataSource.start();
         }
+        
         // Start the web server for remote monitoring
         webServer = new SdWebServer(getApplicationContext(), mSdData, this);
         try {
             webServer.start();
-            Log.i(TAG, "Web server started on port 8080");
+            Log.i(TAG, "Web server started on port " + DEFAULT_WEB_SERVER_PORT);
         } catch (Exception e) {
             Log.e(TAG, "Failed to start web server: " + e.getMessage());
         }
@@ -68,7 +92,7 @@ public class AndroidSdService extends SdServer {
 
     @Override
     public void raiseManualAlarm() {
-        mSdData.alarmState = 2;
+        mSdData.alarmState = AlarmState.ALARM;
         mSdData.alarmPhrase = "MANUAL ALARM";
         onSdDataReceived(mSdData);
     }

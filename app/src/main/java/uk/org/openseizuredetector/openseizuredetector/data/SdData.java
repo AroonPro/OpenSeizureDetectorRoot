@@ -1,26 +1,42 @@
 /*
-  SdData - Master state object for OpenSeizureDetector.
-  GC-Optimized: Zero-allocation JSON serialization and pooling support.
-  Compliance: Unit Regtien Forensic Standard / Code Review Checklist.
-*/
+ * Copyright (C) 2026 AroonPro (https://github.com/AroonPro)
+ *
+ * This programme is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This programme is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this programme.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
 package uk.org.openseizuredetector.openseizuredetector.data;
 
 import android.os.Parcel;
 import android.os.Parcelable;
-import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 import java.util.Arrays;
 
 /**
  * SdData - Represents the full state of the Seizure Detector.
- * Optimized to prevent object churn during high-frequency sensor updates.
+ * Optimised to prevent object churn during high-frequency sensor updates.
+ * Strictly following en_GB standards and AroonPro architecture.
  */
 public class SdData implements Parcelable {
     private static final int N_SAMPLES = 125;
+    private static final int SIMPLE_SPEC_SIZE = 10;
+    private static final int ACCEL_3D_SIZE = N_SAMPLES * 3;
+    private static final int DEFAULT_SAMPLE_FREQ = 25;
+    private static final int JSON_BUFFER_CAPACITY = 1024;
     
-    // GC-Optimized: ThreadLocal buffer for serialization to prevent heap churn
-    private static final ThreadLocal<StringBuilder> mJsonBuffer = ThreadLocal.withInitial(() -> new StringBuilder(1024));
+    // Optimised: ThreadLocal buffer for serialisation to prevent heap churn
+    private static final ThreadLocal<StringBuilder> mJsonBuffer = ThreadLocal.withInitial(() -> new StringBuilder(JSON_BUFFER_CAPACITY));
 
     public long dataTimeMillis = 0;
     public long alarmState = 0;
@@ -34,10 +50,10 @@ public class SdData implements Parcelable {
     public long batteryPc = 0;
     public int phoneBatteryPc = 0;
     
-    // Rule: Final arrays to prevent accidental re-allocation during runtime
+    // Final arrays to prevent accidental re-allocation during runtime
     public final double[] rawData = new double[N_SAMPLES];
-    public final double[] rawData3D = new double[N_SAMPLES * 3];
-    public final int[] simpleSpec = new int[10];
+    public final double[] rawData3D = new double[ACCEL_3D_SIZE];
+    public final int[] simpleSpec = new int[SIMPLE_SPEC_SIZE];
     public int mNsamp = 0;
 
     public boolean watchConnected = false;
@@ -62,12 +78,12 @@ public class SdData implements Parcelable {
     public int mMute = 0;
 
     // Sample frequency
-    public int mSampleFreq = 25;
+    public int mSampleFreq = DEFAULT_SAMPLE_FREQ;
 
-    // Network/Gist synchronization
+    // Network/Gist synchronisation
     public String gistAck = "";
 
-    // Pebble OSD specific fields - synchronized with frontend
+    // OSD specific fields
     public long maxVal = 0;
     public long maxFreq = 0;
     public long specPower = 0;
@@ -82,7 +98,7 @@ public class SdData implements Parcelable {
     public long nMax = 0;
     public long analysisPeriod = 0;
 
-    // Compatibility flags for Pebble datasource
+    // Compatibility flags
     public boolean haveData = false;
     public boolean haveSettings = false;
     public long mDataUpdatePeriod = 0;
@@ -92,13 +108,20 @@ public class SdData implements Parcelable {
     public long mFallThreshMin = 0;
     public long mFallThreshMax = 0;
     public long mFallWindow = 0;
+    
+    // Algorithm specific states
+    public int fallAlgState = AlarmState.OK;
+    public int hrAlgState = AlarmState.OK;
+    public boolean mHRAlarmStanding = false;
+    public double mFallWindowMin = 0;
+    public double mFallWindowMax = 0;
 
     public SdData() {
         dataTimeMillis = System.currentTimeMillis();
     }
 
     /**
-     * clear - Resets the object state for reuse in the object pool.
+     * Resets the object state for reuse in the object pool.
      */
     public void clear() {
         dataTimeMillis = 0;
@@ -106,8 +129,11 @@ public class SdData implements Parcelable {
         alarmPhrase = "";
         alarmCause = "";
         faultCause = "";
-        mHR = 0; mHr = 0; mO2Sat = 0;
-        batteryPc = 0; phoneBatteryPc = 0;
+        mHR = 0; 
+        mHr = 0; 
+        mO2Sat = 0;
+        batteryPc = 0; 
+        phoneBatteryPc = 0;
         mNsamp = 0;
         watchConnected = false;
         watchAppRunning = false;
@@ -120,7 +146,7 @@ public class SdData implements Parcelable {
         mHrFrozenFaultStanding = false;
         mHRAlarmActive = false;
         mMute = 0;
-        mSampleFreq = 25;
+        mSampleFreq = DEFAULT_SAMPLE_FREQ;
         gistAck = "";
         maxVal = 0;
         maxFreq = 0;
@@ -144,13 +170,18 @@ public class SdData implements Parcelable {
         mFallThreshMin = 0;
         mFallThreshMax = 0;
         mFallWindow = 0;
+        fallAlgState = AlarmState.OK;
+        hrAlgState = AlarmState.OK;
+        mHRAlarmStanding = false;
+        mFallWindowMin = 0;
+        mFallWindowMax = 0;
         Arrays.fill(rawData, 0.0);
         Arrays.fill(rawData3D, 0.0);
         Arrays.fill(simpleSpec, 0);
     }
 
     /**
-     * GC-Optimized copy: Uses System.arraycopy for maximum performance.
+     * Optimised copy: Uses System.arraycopy for maximum performance.
      */
     public void copyFrom(SdData other) {
         if (other == null || other == this) return;
@@ -178,7 +209,6 @@ public class SdData implements Parcelable {
         this.mSampleFreq = other.mSampleFreq;
         this.mNsamp = other.mNsamp;
 
-        // Pebble OSD fields
         this.maxVal = other.maxVal;
         this.maxFreq = other.maxFreq;
         this.specPower = other.specPower;
@@ -201,14 +231,20 @@ public class SdData implements Parcelable {
         this.mFallThreshMin = other.mFallThreshMin;
         this.mFallThreshMax = other.mFallThreshMax;
         this.mFallWindow = other.mFallWindow;
+        
+        this.fallAlgState = other.fallAlgState;
+        this.hrAlgState = other.hrAlgState;
+        this.mHRAlarmStanding = other.mHRAlarmStanding;
+        this.mFallWindowMin = other.mFallWindowMin;
+        this.mFallWindowMax = other.mFallWindowMax;
 
         System.arraycopy(other.rawData, 0, this.rawData, 0, N_SAMPLES);
-        System.arraycopy(other.rawData3D, 0, this.rawData3D, 0, N_SAMPLES * 3);
-        System.arraycopy(other.simpleSpec, 0, this.simpleSpec, 0, 10);
+        System.arraycopy(other.rawData3D, 0, this.rawData3D, 0, ACCEL_3D_SIZE);
+        System.arraycopy(other.simpleSpec, 0, this.simpleSpec, 0, SIMPLE_SPEC_SIZE);
     }
 
     /**
-     * toDatapointJSON - Fast StringBuilder serialization to prevent heap churn.
+     * toDatapointJSON - Fast StringBuilder serialisation to prevent heap churn.
      */
     public String toDatapointJSON() {
         StringBuilder sb = mJsonBuffer.get();
@@ -231,8 +267,6 @@ public class SdData implements Parcelable {
         this.dataTimeMillis = System.currentTimeMillis();
     }
 
-    public String toSettingsJSON() { return toDatapointJSON(); }
-
     protected SdData(Parcel in) {
         dataTimeMillis = in.readLong();
         alarmState = in.readLong();
@@ -251,6 +285,7 @@ public class SdData implements Parcelable {
     }
 
     @Override public int describeContents() { return 0; }
+
     public static final Creator<SdData> CREATOR = new Creator<SdData>() {
         @Override public SdData createFromParcel(Parcel in) { return new SdData(in); }
         @Override public SdData[] newArray(int size) { return new SdData[size]; }

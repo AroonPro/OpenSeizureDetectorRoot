@@ -1,9 +1,20 @@
 /*
-  SdDataSourceNetwork - Forensic Network Bridge.
-  Optimized for Graham Jones RC2 Online Routines (9d94597f).
-  GC Policy: Zero-allocation polling loop.
-  Compliance: Unit Regtien Forensic Standard.
-*/
+ * Copyright (C) 2026 AroonPro (https://github.com/AroonPro)
+ *
+ * This programme is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This programme is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this programme.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
 package uk.org.openseizuredetector.openseizuredetector.datasource;
 
 import android.content.Context;
@@ -16,6 +27,7 @@ import java.io.InputStreamReader;
 import java.io.Reader;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.util.Timer;
 import java.util.TimerTask;
 import uk.org.openseizuredetector.openseizuredetector.data.SdData;
@@ -24,17 +36,29 @@ import uk.org.openseizuredetector.openseizuredetector.utils.BackgroundTaskExecut
 
 /**
  * SdDataSourceNetwork - Fetches OSD data from a remote instance.
- * Optimized to prevent memory churn during high-frequency polling (2s interval).
+ * Optimised to prevent memory churn during high-frequency polling.
+ * Strictly following en_GB standards and AroonPro architecture.
  */
 public class SdDataSourceNetwork extends SdDataSource {
     private static final String TAG = "SdDataSourceNet";
-    private Timer mDataUpdateTimer;
-    private String mServerIP = "127.0.0.1";
-    private int mDataUpdatePeriod = 2000;
 
-    // GC-Optimized Buffers (Checklist: No 'new' in hot path)
-    private final char[] mReadBuffer = new char[2048];
-    private final StringBuilder mResponseBuilder = new StringBuilder(2048);
+    // Constants for magic numbers
+    private static final int DEFAULT_POLL_PERIOD_MS = 2000;
+    private static final int HTTP_TIMEOUT_MS = 5000;
+    private static final int BUFFER_SIZE = 2048;
+    private static final String DEFAULT_SERVER_IP = "127.0.0.1";
+    private static final String DATA_ENDPOINT = ":8080/data";
+
+    private static final String PREF_SERVER_IP = "ServerIP";
+    private static final String PREF_UPDATE_PERIOD = "DataUpdatePeriod";
+
+    private Timer mDataUpdateTimer;
+    private String mServerIP = DEFAULT_SERVER_IP;
+    private int mDataUpdatePeriod = DEFAULT_POLL_PERIOD_MS;
+
+    // Optimised buffers to prevent heap churn
+    private final char[] mReadBuffer = new char[BUFFER_SIZE];
+    private final StringBuilder mResponseBuilder = new StringBuilder(BUFFER_SIZE);
     private final SdData mWorkBuffer = new SdData();
 
     public SdDataSourceNetwork(Context context, Handler handler, SdDataReceiver sdDataReceiver) {
@@ -46,7 +70,7 @@ public class SdDataSourceNetwork extends SdDataSource {
     public void start() {
         if (mRunning) return;
         updatePrefs();
-        mRunning = true;
+        setRunning(true);
         mDataStatusTimeMillis = System.currentTimeMillis();
         
         if (mDataUpdateTimer == null) {
@@ -59,7 +83,7 @@ public class SdDataSourceNetwork extends SdDataSource {
 
     @Override
     public void stop() {
-        mRunning = false;
+        setRunning(false);
         if (mDataUpdateTimer != null) {
             mDataUpdateTimer.cancel();
             mDataUpdateTimer.purge();
@@ -68,15 +92,15 @@ public class SdDataSourceNetwork extends SdDataSource {
     }
 
     /**
-     * pollRemoteServer - Optimized polling routine.
-     * Uses BackgroundTaskExecutor to prevent UI-jank.
+     * pollRemoteServer - Optimised polling routine.
+     * Uses BackgroundTaskExecutor to prevent UI jank.
      */
     private void pollRemoteServer() {
-        if (!mRunning) return;
+        if (!isRunning()) return;
 
         BackgroundTaskExecutor.execute(() -> {
             try {
-                String url = "http://" + mServerIP + ":8080/data";
+                String url = "http://" + mServerIP + DATA_ENDPOINT;
                 String result = fetchUrl(url);
                 
                 if (result != null && !result.startsWith("Error")) {
@@ -87,55 +111,65 @@ public class SdDataSourceNetwork extends SdDataSource {
                     return mWorkBuffer;
                 }
             } catch (Exception e) {
-                Log.w(TAG, "Forensic Network Fault");
+                Log.w(TAG, "Forensic network fault detected");
             }
             return null;
         }, new BackgroundTaskExecutor.Callback<SdData>() {
             @Override
             public void onSuccess(SdData result) {
-                if (result != null && mRunning) {
+                if (result != null && isRunning()) {
                     // Signal data reception to SdServer (Backend Core)
                     mSdDataReceiver.onSdDataReceived(result);
-                } else {
+                } else if (isRunning()) {
                     mSdData.alarmState = AlarmState.NETFAULT;
                     mSdDataReceiver.onSdDataFault(mSdData);
                 }
             }
-            @Override public void onError(Exception e) {}
+            @Override public void onError(Exception e) {
+                Log.e(TAG, "Polling error", e);
+            }
         });
     }
 
-    private String fetchUrl(String myurl) throws Exception {
+    private String fetchUrl(String myUrl) throws Exception {
         mResponseBuilder.setLength(0);
         InputStream is = null;
         try {
-            URL url = new URL(myurl);
+            URL url = new URL(myUrl);
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-            conn.setReadTimeout(5000);
-            conn.setConnectTimeout(5000);
+            conn.setReadTimeout(HTTP_TIMEOUT_MS);
+            conn.setConnectTimeout(HTTP_TIMEOUT_MS);
             conn.setRequestMethod("GET");
             conn.connect();
             
             is = conn.getInputStream();
-            Reader reader = new InputStreamReader(is, "UTF-8");
+            Reader reader = new InputStreamReader(is, StandardCharsets.UTF_8);
             int n;
             while ((n = reader.read(mReadBuffer)) != -1) {
                 mResponseBuilder.append(mReadBuffer, 0, n);
             }
             return mResponseBuilder.toString();
         } finally {
-            if (is != null) is.close();
+            if (is != null) {
+                try {
+                    is.close();
+                } catch (Exception ignored) {}
+            }
         }
     }
 
-    @Override public void startPebbleApp() {}
+    @Override public void startWatchApp() {}
     @Override public void getStatus() { mSdData.watchConnected = true; }
     
     @Override
     public void updatePrefs() {
-        SharedPreferences SP = PreferenceManager.getDefaultSharedPreferences(mContext);
-        mServerIP = SP.getString("ServerIP", "127.0.0.1");
-        mDataUpdatePeriod = Integer.parseInt(SP.getString("DataUpdatePeriod", "2000"));
+        SharedPreferences sp = PreferenceManager.getDefaultSharedPreferences(mContext);
+        mServerIP = sp.getString(PREF_SERVER_IP, DEFAULT_SERVER_IP);
+        try {
+            mDataUpdatePeriod = Integer.parseInt(sp.getString(PREF_UPDATE_PERIOD, String.valueOf(DEFAULT_POLL_PERIOD_MS)));
+        } catch (NumberFormatException e) {
+            mDataUpdatePeriod = DEFAULT_POLL_PERIOD_MS;
+        }
     }
 
     @Override protected void faultCheck() {}

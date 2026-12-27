@@ -1,31 +1,58 @@
+/*
+ * Copyright (C) 2026 AroonPro (https://github.com/AroonPro)
+ *
+ * This programme is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This programme is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this programme.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
 package uk.org.openseizuredetector.openseizuredetector.alg;
 
 import android.content.Context;
-import android.content.SharedPreferences;
-import uk.org.openseizuredetector.openseizuredetector.data.logging.Log;
-import com.google.android.gms.tasks.Task;
+import android.util.Log;
+
 import com.google.android.gms.tflite.java.TfLite;
 import org.pytorch.executorch.EValue;
 import org.pytorch.executorch.Module;
 import org.pytorch.executorch.Tensor;
 import org.tensorflow.lite.InterpreterApi;
+
 import java.util.ArrayList;
 import java.util.List;
-import androidx.preference.PreferenceManager;
+
 import uk.org.openseizuredetector.openseizuredetector.data.SdData;
 import uk.org.openseizuredetector.openseizuredetector.utils.CircBuf;
 import uk.org.openseizuredetector.openseizuredetector.data.AlarmState;
 
 /**
- * SdAlgMl - Multi-model ML algorithm.
- * GC-Optimized: Zero-allocation analysis loop using direct pool population and pre-allocated buffers.
- * Performance: Unit Regtien 'King' Standard - SharedPreferences cached.
+ * SdAlgMl - Multi-model Machine Learning algorithm.
+ * Optimised for zero-allocation analysis loop using direct pool population and pre-allocated buffers.
  */
 public class SdAlgMl extends SdAlgBase {
-    private final static String TAG = "SdAlgMl";
-    private MlModelManager mMm;
-    private double mAccelStdThresholdPct = 5.0;
-    private float mSeizureProbThreshold = 0.5f;
+    private static final String TAG = "SdAlgMl";
+
+    // Constants to avoid magic numbers
+    private static final double ACCEL_TO_G = 1000.0;
+    private static final double PERCENT_CONVERSION = 100.0;
+    private static final int STD_CALC_SAMPLE_LIMIT = 125;
+    private static final float DEFAULT_PROBABILITY_THRESHOLD = 0.5f;
+    private static final double DEFAULT_ACCEL_STD_THRESHOLD = 5.0;
+    private static final int TFLITE_OUTPUT_CLASSES = 2;
+    private static final int SEIZURE_CLASS_INDEX = 1;
+    private static final int NON_SEIZURE_CLASS_INDEX = 0;
+
+    private final MlModelManager mMm;
+    private double mAccelStdThresholdPct = DEFAULT_ACCEL_STD_THRESHOLD;
+    private float mSeizureProbThreshold = DEFAULT_PROBABILITY_THRESHOLD;
 
     private static class ModelInstance {
         String label;
@@ -38,24 +65,30 @@ public class SdAlgMl extends SdAlgBase {
         boolean isEnabled = true;
         CircBuf inputBuffer;
         
-        // GC-Optimized pre-allocated buffers
+        // Optimised pre-allocated buffers
         float[][][] tfliteInput;
         float[][] tfliteOutput;
         float[] pytorchInputBuffer;
-        long[] pytorchInputDims; // PRE-ALLOCATED
+        long[] pytorchInputDims;
 
         public void initBuffers(int size) {
             this.inputSize = size;
             tfliteInput = new float[1][size][1];
-            tfliteOutput = new float[1][2];
+            tfliteOutput = new float[1][TFLITE_OUTPUT_CLASSES];
             pytorchInputBuffer = new float[size];
             pytorchInputDims = new long[]{1, 1, size};
             inputBuffer = new CircBuf(size, Double.NaN);
         }
 
         public void close() {
-            if (tfliteInterpreter != null) { tfliteInterpreter.close(); tfliteInterpreter = null; }
-            if (pytorchModule != null) { pytorchModule.destroy(); pytorchModule = null; }
+            if (tfliteInterpreter != null) {
+                tfliteInterpreter.close();
+                tfliteInterpreter = null;
+            }
+            if (pytorchModule != null) {
+                pytorchModule.destroy();
+                pytorchModule = null;
+            }
         }
     }
 
@@ -64,7 +97,6 @@ public class SdAlgMl extends SdAlgBase {
     public SdAlgMl(Context context) {
         super(context);
         mMm = new MlModelManager(mContext);
-        // Cached prefs initialization
         updatePrefs();
         TfLite.initialize(mContext).addOnSuccessListener(a -> loadAllActiveModels());
     }
@@ -89,14 +121,19 @@ public class SdAlgMl extends SdAlgBase {
                     model.pytorchModule = Module.load(res.file.getAbsolutePath());
                     mModels.add(model);
                 }
-            } catch (Exception e) { Log.e(TAG, "Model Load Error: " + res.name); }
+            } catch (Exception e) {
+                Log.e(TAG, "Model load error: " + res.name);
+            }
         }
     }
 
     /**
-     * populateResultsFromPool - King-Level Optimization.
+     * populateResultsFromPool - Optimised result injection.
      * Directly updates the SeizureDetector's pool to prevent heap churn.
-     * @return The updated resultCount.
+     * @param sdData Current data object.
+     * @param pool List of pre-allocated result objects.
+     * @param startIdx Index to start populating in the pool.
+     * @return The updated result index.
      */
     public int populateResultsFromPool(SdData sdData, List<AlgorithmResult> pool, int startIdx) {
         int currentIdx = startIdx;
@@ -119,7 +156,7 @@ public class SdAlgMl extends SdAlgBase {
     private float evaluateModel(ModelInstance model, SdData sdData) {
         // Direct buffer injection
         for (int i = 0; i < sdData.rawData.length; i++) {
-            model.inputBuffer.add(sdData.rawData[i] / 1000.0);
+            model.inputBuffer.add(sdData.rawData[i] / ACCEL_TO_G);
         }
         if (model.inputBuffer.getNumVals() < model.inputSize) return 0.0f;
 
@@ -128,38 +165,44 @@ public class SdAlgMl extends SdAlgBase {
 
         if ("pytorch".equalsIgnoreCase(model.framework) && model.pytorchModule != null) {
             double[] vals = model.inputBuffer.getVals();
-            for(int i=0; i<model.inputSize; i++) model.pytorchInputBuffer[i] = (float)vals[i];
+            for(int i = 0; i < model.inputSize; i++) {
+                model.pytorchInputBuffer[i] = (float)vals[i];
+            }
             
             Tensor inputTensor = Tensor.fromBlob(model.pytorchInputBuffer, model.pytorchInputDims);
             EValue[] outputs = model.pytorchModule.forward(EValue.from(inputTensor));
             if (outputs.length > 0) {
                 float[] scores = outputs[0].toTensor().getDataAsFloatArray();
-                return (scores.length >= 2) ? softmax(scores) : 0.0f;
+                return (scores.length >= TFLITE_OUTPUT_CLASSES) ? softmax(scores) : 0.0f;
             }
         } else if (model.tfliteInterpreter != null) {
             double[] vals = model.inputBuffer.getVals();
-            for(int i=0; i<model.inputSize; i++) model.tfliteInput[0][i][0] = (float)vals[i];
+            for(int i = 0; i < model.inputSize; i++) {
+                model.tfliteInput[0][i][0] = (float)vals[i];
+            }
             model.tfliteInterpreter.run(model.tfliteInput, model.tfliteOutput);
-            return model.tfliteOutput[0][1];
+            return model.tfliteOutput[0][SEIZURE_CLASS_INDEX];
         }
         return 0.0f;
     }
 
     private float softmax(float[] scores) {
-        float max = Math.max(scores[0], scores[1]);
-        double e0 = Math.exp(scores[0] - max);
-        double e1 = Math.exp(scores[1] - max);
+        float max = Math.max(scores[NON_SEIZURE_CLASS_INDEX], scores[SEIZURE_CLASS_INDEX]);
+        double e0 = Math.exp(scores[NON_SEIZURE_CLASS_INDEX] - max);
+        double e1 = Math.exp(scores[SEIZURE_CLASS_INDEX] - max);
         return (float) (e1 / (e0 + e1));
     }
 
     private double calcRawDataStd(SdData sdData) {
-        int len = Math.min(sdData.rawData.length, 125);
+        int len = Math.min(sdData.rawData.length, STD_CALC_SAMPLE_LIMIT);
         double sum = 0.0;
         for (int j = 0; j < len; j++) sum += sdData.rawData[j];
         double mean = sum / len;
         double ss = 0.0;
-        for (int j = 0; j < len; j++) ss += Math.pow(sdData.rawData[j] - mean, 2);
-        return 100.0 * Math.sqrt(ss / len) / mean;
+        for (int j = 0; j < len; j++) {
+            ss += Math.pow(sdData.rawData[j] - mean, 2);
+        }
+        return PERCENT_CONVERSION * Math.sqrt(ss / len) / mean;
     }
 
     @Override
@@ -177,11 +220,11 @@ public class SdAlgMl extends SdAlgBase {
 
     public void updatePrefs() {
         try {
-            mAccelStdThresholdPct = Double.parseDouble(mSP.getString(MlModelManager.PREF_ML_ACCEL_STD_THRESHOLD_PCT, "5.0"));
-            mSeizureProbThreshold = Float.parseFloat(mSP.getString(MlModelManager.PREF_ML_SEIZURE_PROB_THRESHOLD_PCT, "50.0")) / 100.0f;
+            mAccelStdThresholdPct = Double.parseDouble(mSP.getString(MlModelManager.PREF_ML_ACCEL_STD_THRESHOLD_PCT, String.valueOf(DEFAULT_ACCEL_STD_THRESHOLD)));
+            mSeizureProbThreshold = Float.parseFloat(mSP.getString(MlModelManager.PREF_ML_SEIZURE_PROB_THRESHOLD_PCT, String.valueOf(DEFAULT_PROBABILITY_THRESHOLD * PERCENT_CONVERSION))) / (float) PERCENT_CONVERSION;
         } catch (Exception e) {
-            mAccelStdThresholdPct = 5.0;
-            mSeizureProbThreshold = 0.5f;
+            mAccelStdThresholdPct = DEFAULT_ACCEL_STD_THRESHOLD;
+            mSeizureProbThreshold = DEFAULT_PROBABILITY_THRESHOLD;
         }
     }
 }
