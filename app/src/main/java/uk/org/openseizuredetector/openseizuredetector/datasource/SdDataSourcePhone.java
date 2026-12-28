@@ -96,7 +96,7 @@ public class SdDataSourcePhone extends SdDataSource implements SensorEventListen
     }
 
     @Override public void onAccuracyChanged(Sensor sensor, int accuracy) {}
-    @Override public void startPebbleApp() {}
+    public void startPebbleApp() {}
     @Override protected void faultCheck() {}
     @Override public void updatePrefs() { super.updatePrefs(); }
 }
