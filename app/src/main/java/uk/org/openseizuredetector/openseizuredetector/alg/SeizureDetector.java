@@ -84,7 +84,11 @@ public class SeizureDetector {
             int res = mSdAlgOsd.processSdData(sdData);
             sdData.osdAlgState = res;
             mAlgorithmResultsPool.get(resultCount++).update("OSD", res, 1.0f, 1.0f);
-            if (res == AlarmState.ALARM) mCauseBuilder.append("OSD ");
+            if (res == AlarmState.ALARM) {
+                int ratio = (sdData.specPower > 0) ? (int) (10 * sdData.roiPower / sdData.specPower) : 0;
+                mCauseBuilder.append("OSD(r").append(ratio).append("/").append(sdData.alarmRatioThresh)
+                        .append(" p").append(sdData.specPower).append("/").append(sdData.alarmThresh).append(") ");
+            }
         }
 
         // 2. Flap Detection
@@ -92,7 +96,11 @@ public class SeizureDetector {
             int res = mSdAlgFlap.processSdData(sdData);
             sdData.flapAlgState = res;
             mAlgorithmResultsPool.get(resultCount++).update("FLAP", res, 1.0f, 1.0f);
-            if (res == AlarmState.ALARM) mCauseBuilder.append("FLAP ");
+            if (res == AlarmState.ALARM) {
+                int ratio = (sdData.flapSpecPower > 0) ? (int) (10 * sdData.flapRoiPower / sdData.flapSpecPower) : 0;
+                mCauseBuilder.append("FLAP(r").append(ratio).append("/").append(sdData.flapAlarmRatioThresh)
+                        .append(" p").append(sdData.flapSpecPower).append("/").append(sdData.flapAlarmThresh).append(") ");
+            }
         }
 
         // 3. Heart Rate
