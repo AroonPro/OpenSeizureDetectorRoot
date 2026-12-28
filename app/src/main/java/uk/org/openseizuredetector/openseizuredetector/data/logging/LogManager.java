@@ -21,7 +21,14 @@ import uk.org.openseizuredetector.openseizuredetector.utils.OsdUtil;
  * Separated from UI: Communicates via callbacks and background executors.
  */
 public class LogManager {
+    // Compat callback shims for legacy callers.
+    public interface ArrayListCallback { void onResult(java.util.ArrayList<java.util.HashMap<String,String>> result); }
+    public interface BooleanCallback { void onResult(boolean ok); }
+    public interface StringCallback { void onResult(String value); }
+
     private static final String TAG = "LogManager";
+    // Compat shim: legacy UI code checks this flag.
+    public static final boolean USE_FIREBASE_BACKEND = false;
     
     // GC-Optimized: ThreadLocal buffers to prevent heap allocation in log loops
     private static final ThreadLocal<StringBuilder> mJsonBuilder = ThreadLocal.withInitial(() -> new StringBuilder(2048));
