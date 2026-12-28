@@ -100,7 +100,15 @@ public class SeizureDetector {
             int res = mSdAlgHr.processSdData(sdData);
             sdData.hrAlgState = res;
             mAlgorithmResultsPool.get(resultCount++).update("HR", res, 1.0f, 1.0f);
-            if (res == AlarmState.ALARM) mCauseBuilder.append("HR ");
+            if (res == AlarmState.ALARM) {
+                if (sdData.mHR < sdData.mHRThreshMin) {
+                    mCauseBuilder.append("HR(").append((int) sdData.mHR).append('<').append((int) sdData.mHRThreshMin).append(") ");
+                } else if (sdData.mHR > sdData.mHRThreshMax) {
+                    mCauseBuilder.append("HR(").append((int) sdData.mHR).append('>').append((int) sdData.mHRThreshMax).append(") ");
+                } else {
+                    mCauseBuilder.append("HR ");
+                }
+            }
         }
 
         // 4. ML Models (Uses direct pool population)
