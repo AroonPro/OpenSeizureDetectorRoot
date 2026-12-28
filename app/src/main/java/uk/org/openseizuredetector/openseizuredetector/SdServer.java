@@ -121,6 +121,11 @@ public abstract class SdServer extends Service implements SdDataReceiver {
      * Rule: Never create a new SdData object here. Use copyFrom().
      */
     @Override
+    public void onSdDataFault(SdData sdData) {
+        // compat: default no-op
+    }
+
+    @Override
     public void onSdDataReceived(SdData incoming) {
         if (incoming != null) {
             // Recycling the persistent member instead of discarding it
