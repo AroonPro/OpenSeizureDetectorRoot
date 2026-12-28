@@ -53,6 +53,10 @@ public abstract class SdServer extends Service implements SdDataReceiver {
         // no-op compat shim; real settings refresh handled elsewhere
     }
 
+    /** Compat UI actions */
+    public void acceptAlarm() { }
+    public void cancelAudible() { }
+
     protected static final String TAG = "SdServer";
     protected static final int NOTIFICATION_ID = 101;
     protected static final String CHANNEL_ID = "OSD_Service_Channel";
