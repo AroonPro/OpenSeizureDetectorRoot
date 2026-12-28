@@ -152,7 +152,8 @@ public abstract class SdDataSource {
         } catch (Exception e) { Log.e(TAG, "Error stopping data source", e); }
     }
 
-    public abstract void startWatchApp();
+    /** Compat: default no-op; subclasses may override. */
+    public void startWatchApp() { }
 
     public String updateFromJSON(String jsonStr) {
         if (jsonStr == null || jsonStr.isEmpty()) return "ERROR";
