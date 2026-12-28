@@ -40,6 +40,10 @@ import uk.org.openseizuredetector.openseizuredetector.utils.OsdUtil;
  * Strictly following en_GB standards and AroonPro architecture.
  */
 public abstract class SdDataSource {
+
+    // Compat: BLE datasource fields (from upstream skel/base)
+    protected String mBleDeviceAddr = "";
+    protected String mBleDeviceName = "";
     private static final String TAG = "SdDataSource";
     
     // Constants for magic numbers
