@@ -165,6 +165,7 @@ public abstract class SdDataSource {
     public String updateFromJSON(String jsonStr) {
         if (jsonStr == null || jsonStr.isEmpty()) return "ERROR";
         try {
+            // TODO(GC hot-path): JSONObject allocates per call; replace with reusable parser/buffer on data path.
             JSONObject dataObject = new JSONObject(jsonStr);
             String dataTypeStr = dataObject.getString("dataType");
             if ("raw".equals(dataTypeStr)) {
