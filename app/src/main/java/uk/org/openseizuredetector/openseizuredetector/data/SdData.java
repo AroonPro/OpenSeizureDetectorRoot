@@ -296,9 +296,11 @@ public class SdData implements Parcelable {
         }
 
         // simpleSpec
-        JSONArray specArr = jo.getJSONArray("simpleSpec");
-        for (int i = 0; i < specArr.length() && i < simpleSpec.length; i++) {
-            simpleSpec[i] = specArr.getInt(i);
+        JSONArray specArr = jo.optJSONArray("simpleSpec");
+        if (specArr != null) {
+            for (int i = 0; i < specArr.length() && i < simpleSpec.length; i++) {
+                simpleSpec[i] = specArr.getInt(i);
+            }
         }
 
         // NEW (issue #238): Flap algorithm spectrum/threshold results, read defensively
