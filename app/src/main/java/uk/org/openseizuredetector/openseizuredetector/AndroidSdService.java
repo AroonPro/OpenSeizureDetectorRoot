@@ -26,6 +26,7 @@ import android.os.IBinder;
 import android.util.Log;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
+import androidx.lifecycle.MutableLiveData;
 
 import uk.org.openseizuredetector.openseizuredetector.data.SdData;
 import uk.org.openseizuredetector.openseizuredetector.data.AlarmState;
@@ -41,6 +42,10 @@ import uk.org.openseizuredetector.openseizuredetector.webserver.SdWebServer;
 public class AndroidSdService extends SdServer {
     private static final String TAG = "AndroidSdService";
     private static final int DEFAULT_WEB_SERVER_PORT = 8080;
+
+    // UI signalling channel (same pattern as AWSdService) to remove polling.
+    public static final UiLiveData uiSignal = new UiLiveData();
+    public static final MutableLiveData<SdData> dataLiveData = new MutableLiveData<>(new SdData());
 
     @Override
     protected void onCreateInternal() {
@@ -62,7 +67,9 @@ public class AndroidSdService extends SdServer {
 
     @Override
     protected void onForensicUpdate(SdData data) {
-        // Additional phone-specific processing if needed
+        // Push updates to UI observers (no polling needed).
+        dataLiveData.postValue(data);
+        uiSignal.signalChangedData();
     }
 
     @Override
