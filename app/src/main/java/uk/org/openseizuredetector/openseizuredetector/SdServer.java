@@ -63,7 +63,7 @@ public abstract class SdServer extends Service implements SdDataReceiver {
     public final SdData mSdData = new SdData();
     public SdDataSource mSdDataSource;
     
-    protected LogManager mLm;
+    public LogManager mLm; // compat: legacy UI access
     protected SeizureDetector mSeizureDetector;
     protected NotificationManager mNM;
     protected Vibrator mVibrator;

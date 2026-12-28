@@ -42,6 +42,9 @@ public class LogManager {
 
     private SQLiteDatabase mDb;
 
+    // Compat: legacy UI expects web API connection here.
+    public uk.org.openseizuredetector.openseizuredetector.comms.WebApiConnection mWac = null;
+
     public LogManager(Context context) {
         this.mContext = context.getApplicationContext();
         this.mUtil = new OsdUtil(mContext, new Handler(Looper.getMainLooper()));
