@@ -44,6 +44,9 @@ public abstract class SdDataSource {
     // Compat: BLE datasource fields (from upstream skel/base)
     protected String mBleDeviceAddr = "";
     protected String mBleDeviceName = "";
+
+    // Compat: legacy UI access to HR alg (nullable)
+    public uk.org.openseizuredetector.openseizuredetector.alg.SdAlgHr mSdAlgHr = null;
     private static final String TAG = "SdDataSource";
     
     // Constants for magic numbers
