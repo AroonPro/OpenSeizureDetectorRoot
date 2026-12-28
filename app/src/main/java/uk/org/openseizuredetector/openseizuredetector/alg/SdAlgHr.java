@@ -29,7 +29,7 @@ import uk.org.openseizuredetector.openseizuredetector.data.AlarmState;
  */
 public class SdAlgHr extends SdAlgBase {
 
-    /** Compat stub for legacy UI. */
+    /** Compat stub for legacy UI. TODO: return real HR history buffer. */
     public uk.org.openseizuredetector.openseizuredetector.utils.CircBuf getHrHistBuff() { return null; }
 
     private static final String TAG = "SdAlgHr";
