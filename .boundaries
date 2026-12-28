@@ -1,4 +1,5 @@
 # auto-classified boundaries (step 2, fixed)
+# policy: OSD root = backend-only target; frontend classes here are move-later to phone/watch frontends
 # review entries manually
 app/src/androidTest/java/uk/org/openseizuredetector/MlModelManagerInstrumentedTest.java = test
 app/src/androidTest/java/uk/org/openseizuredetector/ble/BLEScanActivityTest.java = test
