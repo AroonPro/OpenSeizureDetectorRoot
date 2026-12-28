@@ -272,23 +272,27 @@ public class SdData implements Parcelable {
         hrAlgState = jo.getInt("hrAlgState");
         cnnAlgState = jo.getInt("cnnAlgState");
 
-        // ML arrays: mlNumModels and arrays must be present and consistent
-        mlNumModels = jo.getInt("mlNumModels");
+        // ML arrays: tolerate missing arrays when no models reported.
+        mlNumModels = jo.optInt("mlNumModels", 0);
         if (mlNumModels < 0 || mlNumModels > mlModelNames.length) {
             throw new JSONException("Invalid mlNumModels: " + mlNumModels);
         }
-        JSONArray namesArr = jo.getJSONArray("mlModelNames");
-        JSONArray probsArr = jo.getJSONArray("mlModelProbs");
-        JSONArray statesArr = jo.getJSONArray("mlModelStates");
-        JSONArray activeArr = jo.getJSONArray("mlModelActive");
-        if (namesArr.length() < mlNumModels || probsArr.length() < mlNumModels || statesArr.length() < mlNumModels || activeArr.length() < mlNumModels) {
-            throw new JSONException("ML arrays shorter than mlNumModels");
-        }
-        for (int i = 0; i < mlNumModels; i++) {
-            mlModelNames[i] = namesArr.getString(i);
-            mlModelProbs[i] = probsArr.getDouble(i);
-            mlModelStates[i] = statesArr.getInt(i);
-            mlModelActive[i] = activeArr.getBoolean(i);
+        JSONArray namesArr = jo.optJSONArray("mlModelNames");
+        JSONArray probsArr = jo.optJSONArray("mlModelProbs");
+        JSONArray statesArr = jo.optJSONArray("mlModelStates");
+        JSONArray activeArr = jo.optJSONArray("mlModelActive");
+        if (mlNumModels > 0) {
+            if (namesArr == null || probsArr == null || statesArr == null || activeArr == null
+                    || namesArr.length() < mlNumModels || probsArr.length() < mlNumModels
+                    || statesArr.length() < mlNumModels || activeArr.length() < mlNumModels) {
+                throw new JSONException("ML arrays shorter than mlNumModels");
+            }
+            for (int i = 0; i < mlNumModels; i++) {
+                mlModelNames[i] = namesArr.getString(i);
+                mlModelProbs[i] = probsArr.getDouble(i);
+                mlModelStates[i] = statesArr.getInt(i);
+                mlModelActive[i] = activeArr.getBoolean(i);
+            }
         }
 
         // simpleSpec
