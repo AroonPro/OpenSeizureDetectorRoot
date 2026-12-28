@@ -138,6 +138,14 @@ public class LogRepository {
         }
     }
 
+    // Compat stubs for legacy uploader API (TODO: wire to real queries)
+    public void getNextEventToUpload(boolean includeWarnings, java.util.function.Consumer<Long> cb) { if (cb!=null) cb.accept(null); }
+    public String getLocalEventById(long eventId) { return null; }
+    public void setEventToUploaded(long localId, String remoteId) { }
+    public void getDatapointsByDate(String start, String end, java.util.function.Consumer<String> cb) { if (cb!=null) cb.accept(null); }
+    public void setDatapointToUploaded(int id, String remoteId) { }
+
+
     public static class OsdDbHelper extends SQLiteOpenHelper {
         public static final int DATABASE_VERSION = 4;
         public static final String DATABASE_NAME = "OsdData.db";
