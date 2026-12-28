@@ -27,6 +27,7 @@ package uk.org.openseizuredetector.openseizuredetector.client;
 import uk.org.openseizuredetector.openseizuredetector.SdServer;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
 import android.content.ServiceConnection;
 import android.os.IBinder;
 import uk.org.openseizuredetector.openseizuredetector.data.logging.Log;
@@ -43,6 +44,16 @@ public class SdServiceConnection implements ServiceConnection {
 
     public SdServiceConnection(Context context) {
         mContext = context;
+    }
+
+    /** Compat: legacy callers expect doBindService(). */
+    public void doBindService() {
+        if (mContext == null) {
+            Log.e(TAG, "doBindService - mContext is NULL! Binding aborted.");
+            return;
+        }
+        Intent intent = new Intent(mContext, SdServer.class);
+        mContext.bindService(intent, this, Context.BIND_AUTO_CREATE);
     }
 
     @Override

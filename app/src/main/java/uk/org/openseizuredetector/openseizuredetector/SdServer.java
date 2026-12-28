@@ -47,6 +47,12 @@ import uk.org.openseizuredetector.openseizuredetector.alg.SeizureDetector;
  * GC-optimised: Zero-allocation data synchronisation via object recycling.
  */
 public abstract class SdServer extends Service implements SdDataReceiver {
+
+    /** Compat: legacy callers request prefs refresh. */
+    public void updatePrefs() {
+        // no-op compat shim; real settings refresh handled elsewhere
+    }
+
     protected static final String TAG = "SdServer";
     protected static final int NOTIFICATION_ID = 101;
     protected static final String CHANNEL_ID = "OSD_Service_Channel";
