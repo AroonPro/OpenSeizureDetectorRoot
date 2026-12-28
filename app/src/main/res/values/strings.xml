@@ -243,7 +243,7 @@
     <string name="sms_numbers_title">SMS Alarm numbers</string>
     <string name="sms_message_summary">Message to be Sent by SMS when a Seizure is Detected.</string>
     <string name="sms_message_title">SMS Message</string>
-    <string name="server_ip_summary">IP Address of OpenSeizureDetector Server (e.g. 192.168.1.175).</string>
+    <string name="server_ip_summary">IP Address of OpenSeizureDetector Server (e.g. 192.0.2.10).</string>
     <string name="server_ip_title">Server IP Address.</string>
     <string name="network_update_period_summary">Period between server data requests in miliseconds.</string>
     <string name="network_update_period_title">Data Update Period (ms)</string>
@@ -732,7 +732,7 @@
     <string name="onboarding_network_config_description">• Connects to another device running OpenSeizureDetector to generate Alarm and Warning Notifications\n\n• This device will receive alarm notifications from the remote device\n\n• Both devices must be on the same WiFi network\n\n• Useful if you can not hear the main OpenSeizureDevice alarms from another part of the house</string>
     <string name="onboarding_network_config_find_device">To find the remote device\'s IP address, look on the \'System\' tab of the main OpenSeizureDetector screen for\n\'Access Server at: http://xxx.xxx.xxx.xxx:8080\',\nor check your router\'s client list.</string>
     <string name="onboarding_network_config_ip_label">Remote Device IP Address</string>
-    <string name="onboarding_network_config_ip_hint">192.168.1.100</string>
+    <string name="onboarding_network_config_ip_hint">192.0.2.10</string>
     <string name="onboarding_network_config_validation_prompt">Enter the IP address of the OpenSeizureDetector device above</string>
     <string name="onboarding_network_config_retry_btn">Retry Validation</string>
 
@@ -767,7 +767,7 @@
     <string name="validating_server">Validating server...</string>
     <string name="enter_ip_address_prompt">Enter the IP address of the OpenSeizureDetector device</string>
     <string name="invalid_ip_address_format">Invalid IP address format</string>
-    <string name="enter_valid_ip_address">Please enter a valid IP address (e.g., 192.168.1.100)</string>
+    <string name="enter_valid_ip_address">Please enter a valid IP address (e.g., 192.0.2.10)</string>
     <string name="cannot_launch_pinetime_updater">Cannot launch PineTime Updater</string>
     <string name="pinetime_updater_not_installed_toast">PineTime Updater not installed. Install from Play Store.</string>
     <string name="error_message_format">Error: %1$s</string>

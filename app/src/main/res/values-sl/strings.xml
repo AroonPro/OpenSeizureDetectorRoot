@@ -204,7 +204,7 @@
     <string name="sms_numbers_title">Telefonske št. SMS Alarmov</string>
     <string name="sms_message_summary">SMS sporočilo za pošiljanje kadar je zaznan napad.</string>
     <string name="sms_message_title">SMS Sporočilo</string>
-    <string name="server_ip_summary">IP naslov strežnika OpenSeizureDetector (npr. 192.168.1.175).</string>
+    <string name="server_ip_summary">IP naslov strežnika OpenSeizureDetector (npr. 192.0.2.10).</string>
     <string name="server_ip_title">IP Naslov Strežnika.</string>
     <string name="network_update_period_summary">Perioda med strežniškimi zahtevami v milisekundah.</string>
     <string name="network_update_period_title">Perioda Posodobitve Podatkov (ms)</string>

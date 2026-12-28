@@ -209,7 +209,7 @@
     <string name="sms_numbers_title">Numery telefonów</string>
     <string name="sms_message_summary">Treść SMS-a gdy zostanie wykryty napad</string>
     <string name="sms_message_title">Treść SMS-a</string>
-    <string name="server_ip_summary">Adres IP serwera OpenSeizureDetector\n(np. 192.168.1.175).</string>
+    <string name="server_ip_summary">Adres IP serwera OpenSeizureDetector\n(np. 192.0.2.10).</string>
     <string name="server_ip_title">Adres IP serwera</string>
     <string name="network_update_period_summary">Czas w milisekundach pomiędzy żądaniami wysłania danych z serwera</string>
     <string name="network_update_period_title">Częstość odświeżania danych (ms)</string>
