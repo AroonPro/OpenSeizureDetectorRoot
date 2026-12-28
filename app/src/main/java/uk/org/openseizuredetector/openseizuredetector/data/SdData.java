@@ -232,8 +232,8 @@ public class SdData implements Parcelable {
         watchSignalStrength = jo.optInt("watchSignalStrength", -1);  // Optional field for backwards compatibility
 
         alarmState = jo.getLong("alarmState");
-        alarmPhrase = jo.getString("alarmPhrase");
-        alarmCause = jo.getString("alarmCause");
+        alarmPhrase = jo.optString("alarmPhrase", "");
+        alarmCause = jo.optString("alarmCause", "");
         faultCause = jo.optString("faultCause", "");  // Optional field for backwards compatibility
 
         mSdMode = jo.getLong("sdMode");
