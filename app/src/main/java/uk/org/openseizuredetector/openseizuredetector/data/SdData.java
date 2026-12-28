@@ -705,6 +705,7 @@ public class SdData implements Parcelable {
         maxFreq = o.maxFreq;
         specPower = o.specPower;
         roiPower = o.roiPower;
+        mAccelMagStdDev = o.mAccelMagStdDev;
         mHR = o.mHR;
         mO2Sat = o.mO2Sat;
         mPseizure = o.mPseizure;
