@@ -11,7 +11,7 @@ import uk.org.openseizuredetector.openseizuredetector.data.SdData;
 /**
  * HeartRateSensor - Forensic Heart Rate Acquisition.
  * GC Policy: Zero-allocation mapping.
- * Compliance: Unit Regtien Forensic Standard.
+ * Compliance: Project Forensic Standard.
  */
 public class HeartRateSensor extends AndroidSensor {
     private static final String TAG = "HeartRateSensor";

@@ -16,7 +16,7 @@ import java.util.concurrent.Executors;
 /**
  * SdDataSourceAw - Optimized Wear OS Data Source.
  * GC Policy: Zero-allocation binary processing for high-frequency sensor data.
- * Compliance: Unit Regtien Forensic Standard / Graham Jones RC2 Routines.
+ * Compliance: Graham Jones RC2 Routines.
  */
 public class SdDataSourceAw extends SdDataSource implements MessageClient.OnMessageReceivedListener {
     private static final String TAG = "SdDataSourceAw";

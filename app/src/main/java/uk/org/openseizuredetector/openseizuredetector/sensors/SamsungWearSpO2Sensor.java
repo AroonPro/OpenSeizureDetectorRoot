@@ -10,7 +10,7 @@ import uk.org.openseizuredetector.openseizuredetector.data.SdData;
 /**
  * SamsungWearSpO2Sensor - Forensic Blood Oxygen Acquisition.
  * GC Policy: Zero-allocation.
- * Compliance: Unit Regtien Forensic Standard.
+ * Compliance: Project Forensic Standard.
  */
 public class SamsungWearSpO2Sensor extends AndroidSensor {
     private static final String TAG = "SamsungSpO2";

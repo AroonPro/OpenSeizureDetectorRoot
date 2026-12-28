@@ -1,7 +1,7 @@
 /*
   AWSdComms - Forensic Bluetooth Communication Layer.
   GC-Optimized: Zero-allocation binary protocol support.
-  Compliance: Unit Regtien Forensic Standard / Graham Jones RC2.
+  Compliance: Graham Jones RC2.
 */
 package uk.org.openseizuredetector.openseizuredetector.comms;
 

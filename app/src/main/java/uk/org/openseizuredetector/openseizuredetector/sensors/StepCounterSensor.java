@@ -10,7 +10,7 @@ import uk.org.openseizuredetector.openseizuredetector.data.SdData;
 /**
  * StepCounterSensor - Forensic Step Acquisition.
  * GC Policy: Zero-allocation mapping.
- * Compliance: Unit Regtien Forensic Standard.
+ * Compliance: Project Forensic Standard.
  */
 public class StepCounterSensor extends AndroidSensor {
     private final SdData mSharedData;

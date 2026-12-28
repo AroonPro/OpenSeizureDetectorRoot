@@ -1,7 +1,7 @@
 /*
   OpenSeizureDetector - Log Repository
   GC-Optimized: Zero-allocation policy for high-frequency database operations.
-  Compliance: Unit Regtien Forensic Standard / Code Review Checklist.
+  Compliance: Code Review Checklist.
 */
 
 package uk.org.openseizuredetector.openseizuredetector.data.logging;

@@ -10,7 +10,7 @@ import uk.org.openseizuredetector.openseizuredetector.data.SdData;
 /**
  * AccelerationSensor - Forensic 3D Data Acquisition.
  * GC Policy: Zero-allocation. Directly maps hardware events to the SdData pool.
- * Compliance: Unit Regtien Forensic Standard / Code Review Checklist.
+ * Compliance: Code Review Checklist.
  */
 public class AccelerationSensor extends AndroidSensor {
     private static final String TAG = "AccelerationSensor";

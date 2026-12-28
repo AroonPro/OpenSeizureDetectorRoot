@@ -14,7 +14,7 @@ import uk.org.openseizuredetector.openseizuredetector.utils.PreferenceUtils;
  * SeizureDetector - Coordinates all seizure detection algorithms.
  * GC Policy: Strictly ZERO-ALLOCATION in the 5s loop.
  * Optimized for forensic precision and minimal memory pressure on Wear OS.
- * Compliance: Unit Regtien Forensic Standard / Code Review Checklist.
+ * Compliance: Code Review Checklist.
  */
 public class SeizureDetector {
     private final static String TAG = "SeizureDetector";

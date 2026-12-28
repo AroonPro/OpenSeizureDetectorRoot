@@ -6,7 +6,7 @@ import uk.org.openseizuredetector.openseizuredetector.data.AlarmState;
 /**
  * VotingStrategy - Determines the combined alarm state from multiple algorithms.
  * GC-Optimized: Processes pools with activeCount to eliminate subList/Iterator overhead.
- * Compliance: Unit Regtien Forensic Standard.
+ * Compliance: Project Forensic Standard.
  */
 public class VotingStrategy {
     public enum Strategy {

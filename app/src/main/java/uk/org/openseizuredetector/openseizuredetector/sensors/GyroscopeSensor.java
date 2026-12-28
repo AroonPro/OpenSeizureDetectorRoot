@@ -10,7 +10,7 @@ import uk.org.openseizuredetector.openseizuredetector.data.SdData;
 /**
  * GyroscopeSensor - Forensic Rotational Data Acquisition.
  * GC Policy: Zero-allocation mapping.
- * Compliance: Unit Regtien Forensic Standard / Code Review Checklist.
+ * Compliance: Code Review Checklist.
  */
 public class GyroscopeSensor extends AndroidSensor {
     private static final String TAG = "GyroscopeSensor";

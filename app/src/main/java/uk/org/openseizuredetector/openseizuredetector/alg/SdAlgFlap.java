@@ -13,7 +13,7 @@ import uk.org.openseizuredetector.openseizuredetector.data.AlarmState;
 /**
  * SdAlgFlap - Detects flapping movements using narrow frequency band analysis.
  * GC-Optimized: Pre-allocated FFT buffers to prevent memory pressure in hot paths.
- * Compliance: Unit Regtien Forensic Standard / Code Review Checklist.
+ * Compliance: Code Review Checklist.
  */
 public class SdAlgFlap extends SdAlgBase {
     private final static String TAG = "SdAlgFlap";

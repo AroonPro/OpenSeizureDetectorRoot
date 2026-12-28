@@ -10,7 +10,7 @@ import uk.org.openseizuredetector.openseizuredetector.data.SdData;
 /**
  * EnvironmentalPressureSensor - Forensic Barometer Acquisition.
  * GC Policy: Zero-allocation primitive mapping.
- * Compliance: Unit Regtien Forensic Standard.
+ * Compliance: Project Forensic Standard.
  */
 public class EnvironmentalPressureSensor extends AndroidSensor {
     private static final String TAG = "PressureSensor";

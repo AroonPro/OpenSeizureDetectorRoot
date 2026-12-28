@@ -13,7 +13,7 @@ import java.io.Closeable;
 /**
  * AndroidSensor - Unified base class for OSD wearable sensors.
  * Optimized for GC: Explicit lifecycle management instead of finalize().
- * Compliance: Unit Regtien Forensic Standard / Code Review Checklist.
+ * Compliance: Code Review Checklist.
  */
 public abstract class AndroidSensor implements SensorEventListener, Closeable {
 

@@ -10,7 +10,7 @@ import uk.org.openseizuredetector.openseizuredetector.data.SdData;
 /**
  * ProximitySensor - Forensic Proximity Acquisition.
  * GC Policy: Zero-allocation mapping.
- * Compliance: Unit Regtien Forensic Standard.
+ * Compliance: Project Forensic Standard.
  */
 public class ProximitySensor extends AndroidSensor {
     private final SdData mSharedData;

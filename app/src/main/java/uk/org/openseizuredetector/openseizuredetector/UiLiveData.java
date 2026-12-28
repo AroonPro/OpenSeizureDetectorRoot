@@ -7,7 +7,7 @@ import androidx.lifecycle.LiveData;
  * Purpose: Decouples the Backend Service from the UI RenderThread.
  * Pattern: Dirty-bit signaling via timestamp to avoid heavy object passing in LiveData.
  *
- * Compliance: Unit Regtien Forensic Standard / Code Review Checklist.
+ * Compliance: Code Review Checklist.
  */
 public class UiLiveData extends LiveData<Long> {
     private static final String TAG = "UiLiveData";

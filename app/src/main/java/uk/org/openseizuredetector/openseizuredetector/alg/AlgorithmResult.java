@@ -7,7 +7,7 @@ import uk.org.openseizuredetector.openseizuredetector.data.AlarmState;
  * Optimized for GC: Non-final fields allow object recycling in high-frequency loops
  * to minimize Garbage Collection pressure and eliminate Stop-the-World pauses.
  *
- * Compliance: Unit Regtien Forensic Standard / Code Review Checklist.
+ * Compliance: Code Review Checklist.
  */
 public class AlgorithmResult {
     public String algorithmName;

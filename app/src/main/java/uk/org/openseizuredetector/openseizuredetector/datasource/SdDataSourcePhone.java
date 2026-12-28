@@ -11,7 +11,7 @@ import uk.org.openseizuredetector.openseizuredetector.data.logging.Log;
 /**
  * SdDataSourcePhone - Optimized Internal Sensor Source.
  * GC Policy: Zero-allocation policy in high-frequency sensor callbacks (25Hz+).
- * Compliance: Unit Regtien Forensic Standard / Code Review Checklist.
+ * Compliance: Code Review Checklist.
  */
 public class SdDataSourcePhone extends SdDataSource implements SensorEventListener {
     private static final String TAG = "SdDataSourcePhone";
@@ -74,7 +74,7 @@ public class SdDataSourcePhone extends SdDataSource implements SensorEventListen
                     float y = event.values[1];
                     float z = event.values[2];
                     
-                    // 3D Mapping (Unit Regtien Forensic Layout)
+                    // 3D Mapping (Project Forensic Layout)
                     mSdData.rawData3D[3 * mSampleCount] = x * MS2_TO_MG;
                     mSdData.rawData3D[3 * mSampleCount + 1] = y * MS2_TO_MG;
                     mSdData.rawData3D[3 * mSampleCount + 2] = z * MS2_TO_MG;
