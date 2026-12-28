@@ -60,9 +60,9 @@ public class Sensors {
         Log.i(TAG, "Initialising hardware sensor stack...");
         
         // Setup sensors with fixed sampling rates
-        mAccel = new AccelerationSensor(mContext, ACCEL_SAMPLING_PERIOD_US, SENSOR_LATENCY_US);
-        mHr = new HeartRateSensor(mContext, HR_SAMPLING_PERIOD_US, SENSOR_LATENCY_US);
-        mSpO2 = new SamsungWearSpO2Sensor(mContext, SPO2_SAMPLING_PERIOD_US, SENSOR_LATENCY_US);
+        mAccel = new AccelerationSensor(mContext, mSdData, ACCEL_SAMPLING_PERIOD_US, SENSOR_LATENCY_US);
+        mHr = new HeartRateSensor(mContext, mSdData, HR_SAMPLING_PERIOD_US, SENSOR_LATENCY_US);
+        mSpO2 = new SamsungWearSpO2Sensor(mContext, mSdData, SPO2_SAMPLING_PERIOD_US, SENSOR_LATENCY_US);
         mOffBody = new OffBodyDetectSensor(mContext, OFF_BODY_SAMPLING_PERIOD_US, SENSOR_LATENCY_US);
     }
 
