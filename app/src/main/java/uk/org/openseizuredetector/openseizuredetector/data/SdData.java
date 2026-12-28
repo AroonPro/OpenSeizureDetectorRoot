@@ -700,6 +700,7 @@ public class SdData implements Parcelable {
         alarmState = o.alarmState;
         alarmCause = o.alarmCause;
         alarmPhrase = o.alarmPhrase;
+        faultCause = o.faultCause;
         maxVal = o.maxVal;
         maxFreq = o.maxFreq;
         specPower = o.specPower;
@@ -707,6 +708,8 @@ public class SdData implements Parcelable {
         mHR = o.mHR;
         mO2Sat = o.mO2Sat;
         mPseizure = o.mPseizure;
+        mAdaptiveHrAverage = o.mAdaptiveHrAverage;
+        mAverageHrAverage = o.mAverageHrAverage;
         watchSignalStrength = o.watchSignalStrength;
         watchSignalStrengthBuff = o.watchSignalStrengthBuff;
         gistAck = o.gistAck;
@@ -716,12 +719,38 @@ public class SdData implements Parcelable {
         mO2SatAlarmStanding = o.mO2SatAlarmStanding;
         mAdaptiveHrAlarmStanding = o.mAdaptiveHrAlarmStanding;
         mAverageHrAlarmStanding = o.mAverageHrAlarmStanding;
+        mAdaptiveHrAlarmWindowSecs = o.mAdaptiveHrAlarmWindowSecs;
+        mAdaptiveHrAlarmThresh = o.mAdaptiveHrAlarmThresh;
+        mAverageHrAlarmThreshMin = o.mAverageHrAlarmThreshMin;
+        mAverageHrAlarmThreshMax = o.mAverageHrAlarmThreshMax;
         mFallWindowMin = o.mFallWindowMin;
         mFallWindowMax = o.mFallWindowMax;
         mNsamp = o.mNsamp;
+        mOsdAlarmActive = o.mOsdAlarmActive;
+        mFlapAlarmActive = o.mFlapAlarmActive;
+        mCnnAlarmActive = o.mCnnAlarmActive;
+        osdAlgState = o.osdAlgState;
+        flapAlgState = o.flapAlgState;
+        fallAlgState = o.fallAlgState;
+        hrAlgState = o.hrAlgState;
+        cnnAlgState = o.cnnAlgState;
+        flapAlarmFreqMin = o.flapAlarmFreqMin;
+        flapAlarmFreqMax = o.flapAlarmFreqMax;
+        flapAlarmThresh = o.flapAlarmThresh;
+        flapAlarmRatioThresh = o.flapAlarmRatioThresh;
+        flapSpecPower = o.flapSpecPower;
+        flapRoiPower = o.flapRoiPower;
+        mlNumModels = o.mlNumModels;
+        for (int i = 0; i < mlModelNames.length && i < o.mlModelNames.length; i++) {
+            mlModelNames[i] = o.mlModelNames[i];
+            mlModelProbs[i] = o.mlModelProbs[i];
+            mlModelStates[i] = o.mlModelStates[i];
+            mlModelActive[i] = o.mlModelActive[i];
+        }
         // arrays: reference copy (no alloc). Shared/read-only.
         rawData = o.rawData;
         rawData3D = o.rawData3D;
         simpleSpec = o.simpleSpec;
+        flapSimpleSpec = o.flapSimpleSpec;
     }
 }
