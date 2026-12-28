@@ -162,6 +162,8 @@ public class SdData implements Parcelable {
     public uk.org.openseizuredetector.openseizuredetector.utils.CircBuf watchSignalStrengthBuff = null;
     public boolean gistAck = false;
     public boolean mPhoneIsCharging = false;
+    public boolean isExerciseActive = false;
+    public String exerciseType = "NONE";
 
     // Individual ML Model Results (for multi-model voting)
     public JSONArray mlModelConfig = new JSONArray();  // Model configuration (name, thresholds, etc.)
