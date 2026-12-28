@@ -28,6 +28,10 @@ import uk.org.openseizuredetector.openseizuredetector.data.AlarmState;
  * Strictly following en_GB standards and AroonPro architecture.
  */
 public class SdAlgHr extends SdAlgBase {
+
+    /** Compat stub for legacy UI. */
+    public uk.org.openseizuredetector.openseizuredetector.utils.CircBuf getHrHistBuff() { return null; }
+
     private static final String TAG = "SdAlgHr";
 
     // Constants for preference keys and defaults
