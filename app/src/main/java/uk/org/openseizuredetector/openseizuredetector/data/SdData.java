@@ -512,7 +512,6 @@ public class SdData implements Parcelable {
             jsonObj.put("hrAlarmStanding", mHRAlarmStanding);
             jsonObj.put("adaptiveHrAlarmStanding", mAdaptiveHrAlarmStanding);
             jsonObj.put("averageHrAlarmStanding", mAverageHrAlarmStanding);
-            jsonObj.put("hrAlarmStanding", mHRAlarmStanding);
             jsonObj.put("hrThreshMin", safeDouble(mHRThreshMin));
             jsonObj.put("hrThreshMax", safeDouble(mHRThreshMax));
             jsonObj.put("hr", safeDouble(mHR));
