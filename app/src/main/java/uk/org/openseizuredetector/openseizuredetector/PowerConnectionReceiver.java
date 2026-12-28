@@ -14,7 +14,7 @@ import uk.org.openseizuredetector.openseizuredetector.utils.OsdUtil;
 import uk.org.openseizuredetector.openseizuredetector.client.SdServiceConnection;
 
 public class PowerConnectionReceiver extends BroadcastReceiver {
-    private final static String TAG = Constants.TAGS.AWSDService;
+    private final static String TAG = Constants.TAGS.AWSD_SERVICE;
     private Context mContext = null;
     private Handler mHandler = new Handler();
     private OsdUtil mUtil = null;
@@ -63,9 +63,9 @@ public class PowerConnectionReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         Log.d(TAG, "onReceive(): Received action:  " + intent.getAction());
-        Log.d(Constants.TAGS.AWSDService, "onReceive(): Received action:  " + intent.getAction());
-        Intent sendIntent = new Intent(Constants.ACTION.BATTERYUPDATE_ACTION);
-        sendIntent.putExtra("eventData", Constants.ACTION.CONNECTIONUPDATE_ACTION);
+        Log.d(Constants.TAGS.AWSD_SERVICE, "onReceive(): Received action:  " + intent.getAction());
+        Intent sendIntent = new Intent(Constants.ACTION.BATTERY_UPDATE_ACTION);
+        sendIntent.putExtra("eventData", Constants.ACTION.CONNECTION_UPDATE_ACTION);
         context.sendBroadcast(sendIntent);
     }
 
