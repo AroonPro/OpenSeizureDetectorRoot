@@ -15,7 +15,7 @@ import uk.org.openseizuredetector.openseizuredetector.client.SdServiceConnection
 
 public class ConnectionReceiver extends BroadcastReceiver {
 
-    private final static String TAG = Constants.TAGS.AWSDService;
+    private final static String TAG = Constants.TAGS.AWSD_SERVICE;
     private Context mContext = null;
     private Handler mHandler = new Handler();
     private OsdUtil mUtil = null;

@@ -45,6 +45,7 @@ public final class Constants {
 
     public interface TAGS {
         String SD_SERVICE = "SdService";
+        String AWSD_SERVICE = "AWSDService";
     }
 
     public interface SD_SERVICE_CONSTANTS {
