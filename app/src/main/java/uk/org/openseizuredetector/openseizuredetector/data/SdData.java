@@ -120,6 +120,8 @@ public class SdData implements Parcelable {
     public boolean alarmStanding = false;
     public int osdAlgState = 0;
     public int flapAlgState = 0;
+    public float watchSignalStrength = 0f;
+    public uk.org.openseizuredetector.openseizuredetector.utils.CircBuf watchSignalStrengthBuff = null;
 
     public SdData() {
         dataTimeMillis = System.currentTimeMillis();
