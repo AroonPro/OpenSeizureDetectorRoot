@@ -251,6 +251,8 @@ public class SdData implements Parcelable {
         mHR = jo.getDouble("hr");
         mAdaptiveHrAverage = jo.getDouble("adaptiveHrAv");
         mAverageHrAverage = jo.getDouble("averageHrAv");
+        mAdaptiveHrAlarmStanding = jo.optBoolean("adaptiveHrAlarmStanding", false);
+        mAverageHrAlarmStanding = jo.optBoolean("averageHrAlarmStanding", false);
 
         mO2SatAlarmActive = jo.getBoolean("o2SatAlarmActive");
         mO2SatAlarmStanding = jo.getBoolean("o2SatAlarmStanding");
