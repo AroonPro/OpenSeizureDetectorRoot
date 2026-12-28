@@ -116,6 +116,11 @@ public class SdData implements Parcelable {
     public double mFallWindowMin = 0;
     public double mFallWindowMax = 0;
 
+    // Compat fields for legacy callers/UI
+    public boolean alarmStanding = false;
+    public int osdAlgState = 0;
+    public int flapAlgState = 0;
+
     public SdData() {
         dataTimeMillis = System.currentTimeMillis();
     }
