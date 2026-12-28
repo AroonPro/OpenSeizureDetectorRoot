@@ -158,6 +158,10 @@ public class SdData implements Parcelable {
     public double mPseizure = 0.;
     public double mAccelMagStdDev = 0.;  // Standard deviation of acceleration magnitude (0-100%)
     public float watchSignalStrength;
+    // Local compat (Gemini-draft callers); separate commit/PR if kept.
+    public uk.org.openseizuredetector.openseizuredetector.utils.CircBuf watchSignalStrengthBuff = null;
+    public boolean gistAck = false;
+    public boolean mPhoneIsCharging = false;
 
     // Individual ML Model Results (for multi-model voting)
     public JSONArray mlModelConfig = new JSONArray();  // Model configuration (name, thresholds, etc.)
@@ -646,4 +650,61 @@ public class SdData implements Parcelable {
         }
     };
 
+
+    /** Local compat: copy fields from incoming without allocating new SdData. */
+    public void copyFrom(SdData o) {
+        if (o == null) return;
+        this.haveData = o.haveData;
+        this.dataTime = o.dataTime;
+        this.maxVal = o.maxVal;
+        this.maxFreq = o.maxFreq;
+        this.specPower = o.specPower;
+        this.roiPower = o.roiPower;
+        this.batteryPc = o.batteryPc;
+        this.watchConnected = o.watchConnected;
+        this.watchAppRunning = o.watchAppRunning;
+        this.avAcc = o.avAcc;
+        this.sdMode = o.sdMode;
+        this.sampleFreq = o.sampleFreq;
+        this.analysisPeriod = o.analysisPeriod;
+        this.alarmState = o.alarmState;
+        this.alarmPhrase = o.alarmPhrase;
+        this.pSeizure = o.pSeizure;
+        this.mHRAlarmActive = o.mHRAlarmActive;
+        this.mHRAlarmStanding = o.mHRAlarmStanding;
+        this.mHRThreshMin = o.mHRThreshMin;
+        this.mHRThreshMax = o.mHRThreshMax;
+        this.mHRAlarmWindow = o.mHRAlarmWindow;
+        this.mAdaptiveHRAlarmActive = o.mAdaptiveHRAlarmActive;
+        this.mAdaptiveHRAlarmStanding = o.mAdaptiveHRAlarmStanding;
+        this.mAdaptiveHRThresh = o.mAdaptiveHRThresh;
+        this.mAdaptiveHRWindow = o.mAdaptiveHRWindow;
+        this.mAverageHRAlarmActive = o.mAverageHRAlarmActive;
+        this.mAverageHRAlarmStanding = o.mAverageHRAlarmStanding;
+        this.mAverageHRThreshMin = o.mAverageHRThreshMin;
+        this.mAverageHRThreshMax = o.mAverageHRThreshMax;
+        this.mAverageHrAlarmWindow = o.mAverageHrAlarmWindow;
+        this.mO2SatAlarmActive = o.mO2SatAlarmActive;
+        this.mO2SatAlarmStanding = o.mO2SatAlarmStanding;
+        this.mO2SatThreshMin = o.mO2SatThreshMin;
+        this.mO2SatAlarmWindow = o.mO2SatAlarmWindow;
+        this.watchSignalStrength = o.watchSignalStrength;
+        this.mHR = o.mHR;
+        this.mO2Sat = o.mO2Sat;
+        this.mHRAlarmState = o.mHRAlarmState;
+        this.mO2SatAlarmState = o.mO2SatAlarmState;
+        this.alarmCause = o.alarmCause;
+        this.systemState = o.systemState;
+        this.alarmStanding = o.alarmStanding;
+        this.gistAck = o.gistAck;
+        this.mPhoneIsCharging = o.mPhoneIsCharging;
+        // arrays/buffers: reference copy (no alloc). Callers must treat as shared/read-only.
+        this.rawData = o.rawData;
+        this.rawData3D = o.rawData3D;
+        this.simpleSpec = o.simpleSpec;
+        this.fftData = o.fftData;
+        this.mNSamp = o.mNSamp;
+        this.have3dData = o.have3dData;
+        this.watchSignalStrengthBuff = o.watchSignalStrengthBuff;
+    }
 }
