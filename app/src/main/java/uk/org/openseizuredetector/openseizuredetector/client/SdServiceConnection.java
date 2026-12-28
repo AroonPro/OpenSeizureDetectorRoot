@@ -41,6 +41,8 @@ public class SdServiceConnection implements ServiceConnection {
     public SdServer mSdServer = null;
     public boolean mBound = false;
     public Context mContext;
+    // Compat alias for Gemini-draft callers
+    public SdServer mSdService = null;
 
     public SdServiceConnection(Context context) {
         mContext = context;
@@ -62,6 +64,7 @@ public class SdServiceConnection implements ServiceConnection {
         // We've bound to LocalService, cast the IBinder and get LocalService instance
         SdServer.SdBinder binder = (SdServer.SdBinder) service;
         mSdServer = binder.getService();
+        mSdService = mSdServer;
         mBound = true;
         if (mSdServer != null) {
             Log.v(TAG, "onServiceConnected() - Asking server to update its settings");
@@ -75,6 +78,7 @@ public class SdServiceConnection implements ServiceConnection {
     public void onServiceDisconnected(ComponentName arg0) {
         Log.v(TAG, "onServiceDisonnected()");
         mBound = false;
+        mSdService = null;
     }
 
     /**
