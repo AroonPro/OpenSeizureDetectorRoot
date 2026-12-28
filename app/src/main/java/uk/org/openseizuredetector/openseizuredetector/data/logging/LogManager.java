@@ -92,6 +92,14 @@ public class LogManager {
         });
     }
 
+    /** Compat stub: legacy UI export; TODO implement via LocalEventQuerier. */
+    public void exportToCsvFile(java.util.Date endDate, double duration, android.net.Uri uri, BooleanCallback callback) {
+        mExecutor.execute(() -> {
+            Log.w(TAG, "exportToCsvFile compat stub - not implemented");
+            if (callback != null) callback.onResult(false);
+        });
+    }
+
     public void shutdown() {
         mExecutor.shutdown();
         if (mDb != null) mDb.close();
