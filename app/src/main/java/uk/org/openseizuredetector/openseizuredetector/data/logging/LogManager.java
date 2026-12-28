@@ -22,9 +22,9 @@ import uk.org.openseizuredetector.openseizuredetector.utils.OsdUtil;
  */
 public class LogManager {
     // Compat callback shims for legacy callers.
-    public interface ArrayListCallback { void onResult(java.util.ArrayList<java.util.HashMap<String,String>> result); }
-    public interface BooleanCallback { void onResult(boolean ok); }
-    public interface StringCallback { void onResult(String value); }
+    public interface ArrayListCallback { void onResult(java.util.ArrayList<java.util.HashMap<String,String>> result); default void accept(java.util.ArrayList<java.util.HashMap<String,String>> result){ onResult(result);} }
+    public interface BooleanCallback { void onResult(boolean ok); default void accept(boolean ok){ onResult(ok);} }
+    public interface StringCallback { void onResult(String value); default void accept(String value){ onResult(value);} }
 
     private static final String TAG = "LogManager";
     // Compat shim: legacy UI code checks this flag.
