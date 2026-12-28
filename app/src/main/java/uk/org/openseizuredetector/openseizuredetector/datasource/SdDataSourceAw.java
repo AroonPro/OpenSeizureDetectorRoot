@@ -99,7 +99,7 @@ public class SdDataSourceAw extends SdDataSource implements MessageClient.OnMess
         doAnalysis();
     }
 
-    @Override public void startPebbleApp() {}
+    public void startPebbleApp() {}
     @Override protected void faultCheck() {}
     @Override public void updatePrefs() { super.updatePrefs(); }
 

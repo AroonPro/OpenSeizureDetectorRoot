@@ -718,7 +718,6 @@ public class SdDataSourcePebble extends SdDataSource {
     /**
      * Open Pebble or Pebble Time app.  If it is not installed, open Play store so the user can install it.
      */
-    @Override
     public void startPebbleApp() {
         Log.i(TAG, "SdDataSourcePebble.startPebbleApp()");
         // first try to launch the original pebble app
