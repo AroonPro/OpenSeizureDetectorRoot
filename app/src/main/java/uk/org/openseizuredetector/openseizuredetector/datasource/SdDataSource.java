@@ -62,6 +62,26 @@ public abstract class SdDataSource {
     private static final int MIN_ACCEPTABLE_PERIOD_SEC = EXPECTED_DATA_PERIOD_SEC - DATA_PERIOD_TOLERANCE_SEC;
     private static final int MAX_ACCEPTABLE_PERIOD_SEC = EXPECTED_DATA_PERIOD_SEC + DATA_PERIOD_TOLERANCE_SEC;
 
+    private static final String RESP_ERROR = "ERROR";
+    private static final String RESP_OK = "OK";
+    private static final String RESP_SEND_SETTINGS = "sendSettings";
+    private static final String KEY_DATA_TYPE = "dataType";
+    private static final String DATA_TYPE_RAW = "raw";
+    private static final String DATA_TYPE_SETTINGS = "settings";
+    private static final String KEY_HR = "HR";
+    private static final String KEY_O2SAT = "O2sat";
+    private static final String KEY_MUTE = "Mute";
+    private static final String KEY_DATA_3D = "data3D";
+    private static final String KEY_DATA = "data";
+    private static final String KEY_ANALYSIS_PERIOD = "analysisPeriod";
+    private static final String KEY_SAMPLE_FREQ = "sampleFreq";
+    private static final String KEY_BATTERY = "battery";
+    private static final int DEFAULT_SAMPLE_FREQ = 25;
+    private static final int DEFAULT_BATTERY_PC = 0;
+    private static final double DEFAULT_HR = -1.0;
+    private static final double DEFAULT_O2SAT = -1.0;
+    private static final int DEFAULT_MUTE = 0;
+
     protected final Handler mHandler;
     private Timer mStatusTimer;
     private Timer mSettingsTimer;
@@ -163,24 +183,24 @@ public abstract class SdDataSource {
     public void startWatchApp() { }
 
     public String updateFromJSON(String jsonStr) {
-        if (jsonStr == null || jsonStr.isEmpty()) return "ERROR";
+        if (jsonStr == null || jsonStr.isEmpty()) return RESP_ERROR;
         try {
             // TODO(GC hot-path): JSONObject allocates per call; replace with reusable parser/buffer on data path.
             JSONObject dataObject = new JSONObject(jsonStr);
-            String dataTypeStr = dataObject.getString("dataType");
-            if ("raw".equals(dataTypeStr)) {
-                mSdData.mHR = dataObject.optDouble("HR", -1);
-                mSdData.mO2Sat = dataObject.optDouble("O2sat", -1);
-                mSdData.mMute = dataObject.optInt("Mute", 0);
+            String dataTypeStr = dataObject.getString(KEY_DATA_TYPE);
+            if (DATA_TYPE_RAW.equals(dataTypeStr)) {
+                mSdData.mHR = dataObject.optDouble(KEY_HR, DEFAULT_HR);
+                mSdData.mO2Sat = dataObject.optDouble(KEY_O2SAT, DEFAULT_O2SAT);
+                mSdData.mMute = dataObject.optInt(KEY_MUTE, DEFAULT_MUTE);
                 
-                JSONArray accelVals3D = dataObject.optJSONArray("data3D");
+                JSONArray accelVals3D = dataObject.optJSONArray(KEY_DATA_3D);
                 if (accelVals3D != null) {
                     for (int i = 0; i < accelVals3D.length() && i < mSdData.rawData3D.length; i++) {
                         mSdData.rawData3D[i] = accelVals3D.getDouble(i);
                     }
                 }
                 
-                JSONArray accelVals = dataObject.optJSONArray("data");
+                JSONArray accelVals = dataObject.optJSONArray(KEY_DATA);
                 if (accelVals != null) {
                     for (int i = 0; i < accelVals.length() && i < mSdData.rawData.length; i++) {
                         mSdData.rawData[i] = accelVals.getDouble(i);
@@ -190,17 +210,17 @@ public abstract class SdDataSource {
 
                 mWatchAppRunningCheck = true;
                 doAnalysis();
-                return mSdData.haveSettings ? "OK" : "sendSettings";
-            } else if ("settings".equals(dataTypeStr)) {
-                mSdData.analysisPeriod = (short) dataObject.optInt("analysisPeriod", EXPECTED_DATA_PERIOD_SEC);
-                mSdData.mSampleFreq = dataObject.optInt("sampleFreq", 25);
-                mSdData.batteryPc = (short) dataObject.optInt("battery", 0);
+                return mSdData.haveSettings ? RESP_OK : RESP_SEND_SETTINGS;
+            } else if (DATA_TYPE_SETTINGS.equals(dataTypeStr)) {
+                mSdData.analysisPeriod = (short) dataObject.optInt(KEY_ANALYSIS_PERIOD, EXPECTED_DATA_PERIOD_SEC);
+                mSdData.mSampleFreq = dataObject.optInt(KEY_SAMPLE_FREQ, DEFAULT_SAMPLE_FREQ);
+                mSdData.batteryPc = (short) dataObject.optInt(KEY_BATTERY, DEFAULT_BATTERY_PC);
                 mSdData.haveSettings = true;
                 mWatchAppRunningCheck = true;
-                return "OK";
+                return RESP_OK;
             }
         } catch (Exception e) { Log.e(TAG, "JSON parsing error"); }
-        return "ERROR";
+        return RESP_ERROR;
     }
 
     protected void doAnalysis() {
