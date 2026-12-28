@@ -15,33 +15,42 @@ import java.util.Iterator;
 import java.util.Map;
 import java.util.Set;
 
-import uk.org.openseizuredetector.R;
-
 public final class SettingsUtil {
     private static final String TAG = "SettingsUtil";
     private static final String ANDROID_NS = "http://schemas.android.com/apk/res/android";
+    private static final String DEF_TYPE_XML = "xml";
+
+    private static final String[] PREFERENCE_XML_NAMES = new String[] {
+            "general_prefs",
+            "data_source_prefs",
+            "alarm_prefs",
+            "logging_prefs",
+            "sd_prefs_main",
+            "sd_prefs_voting",
+            "sd_prefs_osd",
+            "sd_prefs_flap",
+            "sd_prefs_ml",
+            "sd_prefs_hr",
+            "sd_prefs_o2",
+            "sd_prefs_fall",
+            "sd_prefs_fidget",
+            "pebble_datasource_prefs",
+            "network_datasource_prefs"
+    };
 
     private SettingsUtil() {
     }
 
-    public static int[] getPreferenceResourceIds() {
-        return new int[] {
-                R.xml.general_prefs,
-                R.xml.data_source_prefs,
-                R.xml.alarm_prefs,
-                R.xml.logging_prefs,
-                R.xml.sd_prefs_main,
-                R.xml.sd_prefs_voting,
-                R.xml.sd_prefs_osd,
-                R.xml.sd_prefs_flap,
-                R.xml.sd_prefs_ml,
-                R.xml.sd_prefs_hr,
-                R.xml.sd_prefs_o2,
-                R.xml.sd_prefs_fall,
-                R.xml.sd_prefs_fidget,
-                R.xml.pebble_datasource_prefs,
-                R.xml.network_datasource_prefs
-        };
+    private static int getXmlResId(Context context, String name) {
+        return context.getResources().getIdentifier(name, DEF_TYPE_XML, context.getPackageName());
+    }
+
+    public static int[] getPreferenceResourceIds(Context context) {
+        int[] ids = new int[PREFERENCE_XML_NAMES.length];
+        for (int i = 0; i < PREFERENCE_XML_NAMES.length; i++) {
+            ids[i] = getXmlResId(context, PREFERENCE_XML_NAMES[i]);
+        }
+        return ids;
     }
 
     public static void initialiseDefaultValues(Context context, boolean readAgain) {
@@ -50,8 +59,10 @@ public final class SettingsUtil {
         SharedPreferences.Editor editor = prefs.edit();
         boolean flagsChanged = false;
 
-        for (int resId : getPreferenceResourceIds()) {
-            String flagKey = "defaults_applied_" + resId;
+        for (String name : PREFERENCE_XML_NAMES) {
+            int resId = getXmlResId(context, name);
+            if (resId == 0) continue;
+            String flagKey = "defaults_applied_" + name;
             if (readAgain || !prefs.getBoolean(flagKey, false)) {
                 PreferenceManager.setDefaultValues(context, resId, true);
                 editor.putBoolean(flagKey, true);
@@ -259,7 +270,9 @@ public final class SettingsUtil {
 
     public static Set<String> getPreferenceKeys(Context context) {
         Set<String> keys = new HashSet<>();
-        for (int resId : getPreferenceResourceIds()) {
+        for (String name : PREFERENCE_XML_NAMES) {
+            int resId = getXmlResId(context, name);
+            if (resId == 0) continue;
             XmlResourceParser parser = null;
             try {
                 parser = context.getResources().getXml(resId);
@@ -274,7 +287,7 @@ public final class SettingsUtil {
                     eventType = parser.next();
                 }
             } catch (Exception e) {
-                Log.w(TAG, "Failed to parse preference XML: " + resId, e);
+                Log.w(TAG, "Failed to parse preference XML: " + name, e);
             } finally {
                 if (parser != null) {
                     parser.close();
