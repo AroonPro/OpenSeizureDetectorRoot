@@ -56,6 +56,14 @@ import uk.org.openseizuredetector.openseizuredetector.client.SdServiceConnection
  */
 public class OsdUtil {
 
+    /** Compat: Gemini-draft UI used name-based string lookup. */
+    public String getStringById(String name) {
+        if (mContext == null || name == null) return "";
+        int id = mContext.getResources().getIdentifier(name, "string", mContext.getPackageName());
+        if (id == 0) return name;
+        return mContext.getString(id);
+    }
+
     /** Compat: legacy UI lookup by resource name/type. */
     public int getResId(String name, String defType) {
         if (mContext == null || name == null || defType == null) return 0;
