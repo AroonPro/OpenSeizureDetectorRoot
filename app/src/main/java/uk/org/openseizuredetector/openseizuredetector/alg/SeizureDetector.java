@@ -136,6 +136,13 @@ public class SeizureDetector {
             combinedState = mVotingStrategy.vote(mAlgorithmResultsPool, resultCount);
         }
 
+        if (sdData.mO2SatAlarmActive && sdData.mO2SatAlarmStanding) {
+            mCauseBuilder.append("O2(").append((int) sdData.mO2Sat).append('<').append((int) sdData.mO2SatThreshMin).append(") ");
+        }
+        if (sdData.fallAlgState == AlarmState.ALARM) {
+            mCauseBuilder.append("FALL ");
+        }
+
         sdData.alarmCause = mCauseBuilder.toString().trim();
 
         // 6. Persistence & State Change
