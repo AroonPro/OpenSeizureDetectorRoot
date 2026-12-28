@@ -22,7 +22,7 @@
 
 */
 package uk.org.openseizuredetector.openseizuredetector.datasource;
-import uk.org.openseizuredetector.openseizuredetector.R;
+import uk.org.openseizuredetector.R;
 
 import uk.org.openseizuredetector.openseizuredetector.datasource.SdDataSource;
 import uk.org.openseizuredetector.openseizuredetector.datasource.SdDataSourcePebble;

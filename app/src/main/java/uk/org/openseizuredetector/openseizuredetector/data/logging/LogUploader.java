@@ -35,7 +35,7 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 
-import uk.org.openseizuredetector.openseizuredetector.R;
+import uk.org.openseizuredetector.R;
 import uk.org.openseizuredetector.openseizuredetector.comms.WebApiConnection;
 import uk.org.openseizuredetector.openseizuredetector.utils.OsdUtil;
 

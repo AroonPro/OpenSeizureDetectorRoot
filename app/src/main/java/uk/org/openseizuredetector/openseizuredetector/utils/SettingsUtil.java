@@ -15,7 +15,7 @@ import java.util.Iterator;
 import java.util.Map;
 import java.util.Set;
 
-import uk.org.openseizuredetector.openseizuredetector.R;
+import uk.org.openseizuredetector.R;
 
 public final class SettingsUtil {
     private static final String TAG = "SettingsUtil";
