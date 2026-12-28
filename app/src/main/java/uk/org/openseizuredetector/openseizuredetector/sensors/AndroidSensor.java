@@ -15,6 +15,11 @@ import android.util.Log;
  */
 public abstract class AndroidSensor implements SensorEventListener {
 
+    /** Compat: explicit cleanup hook. */
+    public void close() {
+        stopListening();
+    }
+
     protected final String TAG;
     protected final Context mContext;
     protected final String mSensorFeature;
