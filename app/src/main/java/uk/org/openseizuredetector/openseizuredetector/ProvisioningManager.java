@@ -14,24 +14,31 @@ import org.json.JSONObject;
 public class ProvisioningManager {
     private static final String TAG = "ProvisioningMgr";
     
+    // Configure in local-secrets.env / local build config (do not hardcode). Example:
+    // OSD_PROVISIONING_WEBHOOK_URL=https://<homeassistant-host>/api/webhook/<id>
+    private static final String PROVISIONING_WEBHOOK_URL = "";
+
     /**
-     * Sends a provisioning request to the HomeAssistant/Server webhook.
+     * Sends a provisioning request to the configured server webhook.
      * @param context App context
-     * @param userId Graham's OSD User ID
+     * @param userId OSD user ID
      * @param remotePort The unique port assigned for the reverse tunnel
      */
     public static void requestInterface(Context context, String userId, int remotePort) {
         // We still detect IPv6 for logging/admin purposes, but it's not used for DNS.
         String ipv6 = IPv6Manager.getPublicIPv6();
-        
+
         try {
             JSONObject json = new JSONObject();
             json.put("user_id", userId);
             json.put("remote_port", remotePort);
             json.put("watch_ipv6", ipv6);
-            
-            // Webhook endpoint on HomeAssistant (reached via the SSH tunnel L8123)
-            String url = "http://localhost:8123/api/webhook/osd_provisioning";
+
+            String url = PROVISIONING_WEBHOOK_URL;
+            if (url == null || url.isEmpty()) {
+                Log.w(TAG, "Provisioning webhook URL not configured; skipping request.");
+                return;
+            }
             
             Log.i(TAG, "Sending provisioning request for User ID: " + userId + " on port: " + remotePort);
             
