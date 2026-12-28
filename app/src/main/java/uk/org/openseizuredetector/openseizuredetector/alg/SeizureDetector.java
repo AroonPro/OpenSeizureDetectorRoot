@@ -125,7 +125,7 @@ public class SeizureDetector {
             for (int i = 0; i < resultCount; i++) {
                 AlgorithmResult r = mAlgorithmResultsPool.get(i);
                 if (r.alarmState == AlarmState.ALARM && !mCauseBuilder.toString().contains(r.algorithmName)) {
-                    mCauseBuilder.append(r.algorithmName).append(" ");
+                    mCauseBuilder.append(r.algorithmName).append("(p").append((int) (r.confidence * 100)).append(") ");
                 }
             }
         }
