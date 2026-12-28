@@ -62,7 +62,7 @@ import java.util.UUID;
 import co.beeline.android.bluetooth.currenttimeservice.CurrentTimeService;
 
 
-import uk.org.openseizuredetector.openseizuredetector.activity.bluetooth.BLEScanActivity;
+import uk.org.openseizuredetector.BLEScanActivity;
 /**
  * A data source that registers for BLE GATT notifications from a device and
  * waits to be notified of data being available.
