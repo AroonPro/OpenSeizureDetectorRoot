@@ -36,7 +36,7 @@ public class HeartRateSensor extends AndroidSensor {
             if (hrValue > 0) {
                 synchronized (mSharedData) {
                     mSharedData.mHR = (double) hrValue;
-                    mSharedData.mHr = (double) hrValue; // Compatibility alias
+                    mSharedData.mHR = (double) hrValue; // Compatibility alias
                     mSharedData.dataTimeMillis = System.currentTimeMillis();
                 }
                 Log.v(TAG, "Forensic HR Update: " + hrValue);

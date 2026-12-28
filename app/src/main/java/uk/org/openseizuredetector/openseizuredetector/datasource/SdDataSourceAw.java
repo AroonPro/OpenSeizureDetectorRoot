@@ -70,7 +70,7 @@ public class SdDataSourceAw extends SdDataSource implements MessageClient.OnMess
             try {
                 int hr = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN).getInt();
                 mSdData.mHR = hr;
-                mSdData.mHr = hr;
+                mSdData.mHR = hr;
             } catch (Exception e) {
                 Log.w(TAG, "HR Parse Fail");
             }
