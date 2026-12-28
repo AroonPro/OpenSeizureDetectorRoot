@@ -55,6 +55,17 @@ import uk.org.openseizuredetector.openseizuredetector.client.SdServiceConnection
  * Strictly following en_GB standards and AroonPro architecture.
  */
 public class OsdUtil {
+
+    /** Compat: legacy UI lookup by resource name/type. */
+    public int getResId(String name, String defType) {
+        if (mContext == null || name == null || defType == null) return 0;
+        return mContext.getResources().getIdentifier(name, defType, mContext.getPackageName());
+    }
+
+    public int getResId(android.content.Context context, String name, String defType) {
+        if (context == null || name == null || defType == null) return 0;
+        return context.getResources().getIdentifier(name, defType, context.getPackageName());
+    }
     private static final String TAG = "OsdUtil";
     
     public static final String PRIVACY_POLICY_URL = "https://www.openseizuredetector.org.uk/?page_id=1415";
