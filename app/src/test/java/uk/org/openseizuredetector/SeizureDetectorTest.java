@@ -17,6 +17,7 @@ import org.robolectric.annotation.Config;
 
 import androidx.preference.PreferenceManager;
 import uk.org.openseizuredetector.openseizuredetector.alg.SeizureDetector;
+import uk.org.openseizuredetector.openseizuredetector.data.AlarmState;
 import uk.org.openseizuredetector.openseizuredetector.data.SdData;
 
 /**
@@ -44,7 +45,7 @@ public class SeizureDetectorTest {
         editor.putBoolean("OsdAlarmActive", true);
         editor.putBoolean("FlapAlarmActive", false);
         editor.putBoolean("FallActive", false);
-        editor.putBoolean("CnnAlgActive", false);
+        editor.putBoolean("CnnAlarmActive", false);
         editor.putBoolean("HRAlarmActive", false);
         editor.apply();
 
@@ -154,6 +155,32 @@ public class SeizureDetectorTest {
 
         // Should trigger because OSD is in alarm (OR logic)
         assertNotEquals("OR logic: should trigger if any algorithm alarms", -1, alarmState);
+    }
+
+    @Test
+    public void testProcessData_NoActiveAlgorithms_ReturnsFault() throws Exception {
+        SharedPreferences.Editor editor = mSP.edit();
+        editor.putBoolean("OsdAlarmActive", false);
+        editor.putBoolean("FlapAlarmActive", false);
+        editor.putBoolean("FallActive", false);
+        editor.putBoolean("CnnAlarmActive", false);
+        editor.putBoolean("HRAlarmActive", false);
+        editor.apply();
+
+        SeizureDetector detector = new SeizureDetector(mContext);
+        SdData sdData = new SdData();
+        sdData.mNsamp = 125;
+        sdData.mSampleFreq = 25;
+        sdData.rawData = new double[125];
+        sdData.simpleSpec = new int[10];
+
+        int alarmState = detector.processData(sdData);
+
+        assertEquals("No active algorithms should return FAULT", AlarmState.FAULT, alarmState);
+        assertTrue("mAlgFaultStanding should be set", sdData.mAlgFaultStanding);
+        assertEquals("No Active Algorithms", sdData.faultCause);
+        assertEquals("No Active Algorithms", sdData.alarmCause);
+        detector.close();
     }
 
     @Test
