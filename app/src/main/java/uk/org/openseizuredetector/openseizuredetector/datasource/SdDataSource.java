@@ -333,22 +333,38 @@ public abstract class SdDataSource {
      */
     public static SdDataSource createFromName(Context context, Handler handler, SdDataReceiver receiver, String dataSourceName) {
         if (dataSourceName == null) dataSourceName = "Phone";
+        String className;
         switch (dataSourceName) {
             case "AndroidWear":
-                return new SdDataSourceAwReceiver(context, handler, receiver);
+                className = "uk.org.openseizuredetector.openseizuredetector.datasource.SdDataSourceAwReceiver";
+                break;
             case "Garmin":
-                return new SdDataSourceGarmin(context, handler, receiver);
+                className = "uk.org.openseizuredetector.openseizuredetector.datasource.SdDataSourceGarmin";
+                break;
             case "BLE":
-                return new SdDataSourceBLE(context, handler, receiver);
+                className = "uk.org.openseizuredetector.openseizuredetector.datasource.SdDataSourceBLE";
+                break;
             case "BLE2":
-                return new SdDataSourceBLE2(context, handler, receiver);
+                className = "uk.org.openseizuredetector.openseizuredetector.datasource.SdDataSourceBLE2";
+                break;
             case "Pebble":
-                return new SdDataSourcePebble(context, handler, receiver);
+                className = "uk.org.openseizuredetector.openseizuredetector.datasource.SdDataSourcePebble";
+                break;
             case "Network":
-                return new SdDataSourceNetwork(context, handler, receiver);
+                className = "uk.org.openseizuredetector.openseizuredetector.datasource.SdDataSourceNetwork";
+                break;
             case "Phone":
             default:
-                return new SdDataSourcePhone(context, handler, receiver);
+                className = "uk.org.openseizuredetector.openseizuredetector.datasource.SdDataSourcePhone";
+                break;
+        }
+        try {
+            return (SdDataSource) Class.forName(className)
+                    .getConstructor(Context.class, Handler.class, SdDataReceiver.class)
+                    .newInstance(context, handler, receiver);
+        } catch (Exception e) {
+            Log.e(TAG, "createFromName failed for " + dataSourceName + ", falling back to Phone: " + e.getMessage());
+            return new SdDataSourcePhone(context, handler, receiver);
         }
     }
 }
