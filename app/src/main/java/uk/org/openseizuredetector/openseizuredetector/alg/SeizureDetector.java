@@ -157,6 +157,11 @@ public class SeizureDetector {
         }
     }
 
+    public void resetAlarmState() {
+        mAlarmTime = 0;
+        mCauseBuilder.setLength(0);
+    }
+
     public void close() {
         if (mSdAlgOsd != null) mSdAlgOsd.close();
         if (mSdAlgFlap != null) mSdAlgFlap.close();
