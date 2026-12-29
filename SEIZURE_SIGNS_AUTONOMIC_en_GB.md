@@ -30,7 +30,7 @@ This is not medical advice or a diagnostic rule.
 - "Hyperarousal" is not a standard WHO term in this context; literature usually
   describes sympathetic/autonomic arousal around seizures.
 
-## Frontal focal epilepsy (relevance to false negatives)
+## Frontal focal epilepsy and missed seizures (false negatives)
 
 - Autonomic signs can occur in frontal focal seizures, but autonomic
   manifestations are generally less prominent/consistent than in temporal lobe
@@ -42,6 +42,17 @@ This is not medical advice or a diagnostic rule.
 - Therefore HR/SpO2-only detection may miss frontal non-convulsive seizures.
   Movement/accelerometer pattern, context (night/hypermotor), and careful
   false-negative review remain important.
+
+## Tonic-clonic / FBTCS false-negative tuning (safety note)
+
+- Missed tonic-clonic / focal-to-bilateral tonic-clonic seizures (false negatives)
+  are high risk. Any threshold change must be reviewed against real missed-event
+  data (time, HR, SpO2, movement, alarmCause) before deployment.
+- Relevant signals: sustained movement/convulsive pattern, ictal tachycardia,
+  peri-ictal desaturation/apnoea, post-ictal autonomic change. Absence of SpO2
+  data must not be treated as normal.
+- Do not "tune" by guessing thresholds; capture false-negative episodes with
+  timestamps and sensor values, then adjust one parameter at a time and re-test.
 
 ## OSD tuning notes
 
