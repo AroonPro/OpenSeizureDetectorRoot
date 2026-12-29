@@ -159,6 +159,34 @@ public class SdWebServer extends NanoHTTPD {
             }
         }
 
+        // Serve individual log file: /logs/<name>
+        if (uri.startsWith(URI_LOGS + "/")) {
+            String name = uri.substring((URI_LOGS + "/").length());
+            if (name.isEmpty() || name.contains("..") || name.contains("/")) {
+                return new Response(Response.Status.BAD_REQUEST, MIME_PLAINTEXT, "Bad Request");
+            }
+            try {
+                PersistentFileLogger logger = mUtil.getFileLogger();
+                File candidate = new File(logger.getDataLogDir(), name);
+                if (!candidate.exists()) candidate = new File(logger.getLogDir(), name);
+                if (!candidate.exists()) {
+                    return new Response(Response.Status.NOT_FOUND, MIME_PLAINTEXT, "Not Found");
+                }
+                java.io.FileInputStream fis = new java.io.FileInputStream(candidate);
+                byte[] buf = new byte[(int) candidate.length()];
+                int off = 0;
+                while (off < buf.length) {
+                    int r = fis.read(buf, off, buf.length - off);
+                    if (r < 0) break;
+                    off += r;
+                }
+                fis.close();
+                return new Response(Response.Status.OK, MIME_PLAINTEXT, new String(buf, 0, off, StandardCharsets.UTF_8));
+            } catch (Exception e) {
+                return new Response(Response.Status.NOT_FOUND, MIME_PLAINTEXT, "Not Found");
+            }
+        }
+
         switch (uri) {
             case URI_UPDATE_IP:
                 if (method == Method.POST || method == Method.GET) {
@@ -233,18 +261,23 @@ public class SdWebServer extends NanoHTTPD {
                         mRecycledJo.remove(KEY_LOG_FILE_LIST);
                         synchronized (mRecycledJa) {
                             while(mRecycledJa.length() > 0) mRecycledJa.remove(0);
-                            File logDir = new File(mContext.getExternalFilesDir(null), "logs");
-                            if (logDir.exists()) {
-                                File[] logFiles = logDir.listFiles();
-                                if (logFiles != null) {
-                                    for (File f : logFiles) mRecycledJa.put(f.getName());
+                            PersistentFileLogger logger = mUtil.getFileLogger();
+                            java.util.LinkedHashSet<String> names = new java.util.LinkedHashSet<>();
+                            File[] dirs = new File[] { logger.getDataLogDir(), logger.getLogDir() };
+                            for (File dir : dirs) {
+                                if (dir != null && dir.exists()) {
+                                    File[] logFiles = dir.listFiles();
+                                    if (logFiles != null) {
+                                        for (File f : logFiles) names.add(f.getName());
+                                    }
                                 }
                             }
+                            for (String n : names) mRecycledJa.put(n);
                             mRecycledJo.put(KEY_LOG_FILE_LIST, mRecycledJa);
                         }
                         answer = mRecycledJo.toString();
                     }
-                } catch (Exception e) { answer = String.format("{\"%s\":\"%s\"}", KEY_LOG_FILE_LIST, "[]"); }
+                } catch (Exception e) { answer = "{\"logFileList\":[]}"; }
                 break;
 
             case URI_DATA:
@@ -306,6 +339,62 @@ public class SdWebServer extends NanoHTTPD {
                     mSdData.alarmState = 0;
                     mSdData.alarmPhrase = "Alarm Accepted";
                     answer = String.format("{\"%s\":\"%s\"}", KEY_STATUS, KEY_OK);
+                }
+                break;
+
+            case URI_CONFIG:
+                try {
+                    android.content.SharedPreferences prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(mContext);
+                    if (method == Method.GET) {
+                        JSONObject cfg = new JSONObject();
+                        Map<String, ?> all = prefs.getAll();
+                        for (Map.Entry<String, ?> e : all.entrySet()) {
+                            cfg.put(e.getKey(), e.getValue());
+                        }
+                        if (!cfg.has("DataSource")) cfg.put("DataSource", "");
+                        answer = cfg.toString();
+                    } else if (method == Method.POST) {
+                        String payload = files.containsKey(KEY_POST_DATA) ? files.get(KEY_POST_DATA) : null;
+                        if (payload == null) payload = parameters.get(KEY_POST_DATA);
+                        JSONObject req = (payload != null && !payload.isEmpty()) ? new JSONObject(payload) : new JSONObject();
+                        JSONArray updated = new JSONArray();
+                        JSONArray ignored = new JSONArray();
+                        android.content.SharedPreferences.Editor editor = prefs.edit();
+                        java.util.Iterator<String> keys = req.keys();
+                        while (keys.hasNext()) {
+                            String k = keys.next();
+                            if (!prefs.contains(k)) {
+                                ignored.put(k);
+                                continue;
+                            }
+                            Object v = req.get(k);
+                            Object existing = prefs.getAll().get(k);
+                            if (existing instanceof Boolean && v instanceof Boolean) {
+                                editor.putBoolean(k, (Boolean) v);
+                            } else if (existing instanceof Integer && v instanceof Number) {
+                                editor.putInt(k, ((Number) v).intValue());
+                            } else if (existing instanceof Long && v instanceof Number) {
+                                editor.putLong(k, ((Number) v).longValue());
+                            } else if (existing instanceof Float && v instanceof Number) {
+                                editor.putFloat(k, ((Number) v).floatValue());
+                            } else if (existing instanceof String) {
+                                editor.putString(k, String.valueOf(v));
+                            } else {
+                                // Best-effort: store as string for unknown stored type.
+                                editor.putString(k, String.valueOf(v));
+                            }
+                            updated.put(k);
+                        }
+                        editor.apply();
+                        JSONObject res = new JSONObject();
+                        res.put("updatedKeys", updated);
+                        res.put("ignoredKeys", ignored);
+                        answer = res.toString();
+                    } else {
+                        return new Response(Response.Status.METHOD_NOT_ALLOWED, MIME_PLAINTEXT, "Method Not Allowed");
+                    }
+                } catch (Exception e) {
+                    answer = String.format("{\"%s\":\"%s\", \"%s\":\"%s\"}", KEY_STATUS, KEY_ERROR, KEY_MSG, e.getMessage());
                 }
                 break;
 
