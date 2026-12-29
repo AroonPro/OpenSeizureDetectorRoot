@@ -130,7 +130,20 @@ public class SeizureDetector {
             }
         }
 
-        // 5. Voting (Direct Pool Processing)
+        // 5. No active algorithms/results -> FAULT (prevents silent OK when all disabled)
+        boolean anyAlgActive = mOsdAlarmActive || mFlapAlarmActive || mHRAlarmActive || mCnnAlarmActive || mFallActive;
+        boolean hasResults = (resultCount > 0) || mFallActive; // fall is handled outside voting pool
+        if (!anyAlgActive || !hasResults) {
+            sdData.mAlgFaultStanding = true;
+            sdData.faultCause = "No Active Algorithms";
+            sdData.alarmCause = "No Active Algorithms";
+            sdData.alarmStanding = false;
+            mAlarmTime = 0;
+            return AlarmState.FAULT;
+        }
+        sdData.mAlgFaultStanding = false;
+
+        // 6. Voting (Direct Pool Processing)
         int combinedState = AlarmState.OK;
         if (resultCount > 0) {
             combinedState = mVotingStrategy.vote(mAlgorithmResultsPool, resultCount);
