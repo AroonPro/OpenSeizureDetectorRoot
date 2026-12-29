@@ -23,19 +23,19 @@ public class VotingStrategyTest {
         // Test: No alarms - should return OK (0)
         results.add(new AlgorithmResult("OSD", 0, 1.0f, 1.0f));
         results.add(new AlgorithmResult("HR", 0, 1.0f, 1.0f));
-        assertEquals(0, strategy.vote(results));
+        assertEquals(0, strategy.vote(results, results.size()));
         
         // Test: One alarm - should return ALARM (2)
         results.clear();
         results.add(new AlgorithmResult("OSD", 2, 1.0f, 1.0f));
         results.add(new AlgorithmResult("HR", 0, 1.0f, 1.0f));
-        assertEquals(2, strategy.vote(results));
+        assertEquals(2, strategy.vote(results, results.size()));
         
         // Test: One warning - should return WARNING (1)
         results.clear();
         results.add(new AlgorithmResult("OSD", 0, 1.0f, 1.0f));
         results.add(new AlgorithmResult("HR", 1, 1.0f, 1.0f));
-        assertEquals(1, strategy.vote(results));
+        assertEquals(1, strategy.vote(results, results.size()));
     }
 
     @Test
@@ -47,20 +47,20 @@ public class VotingStrategyTest {
         results.add(new AlgorithmResult("OSD", 2, 1.0f, 1.0f));
         results.add(new AlgorithmResult("HR", 2, 1.0f, 1.0f));
         results.add(new AlgorithmResult("ML", 0, 1.0f, 1.0f));
-        assertEquals(2, strategy.vote(results));
+        assertEquals(2, strategy.vote(results, results.size()));
         
         // Test: One out of three algorithms report alarm - should not return ALARM
         results.clear();
         results.add(new AlgorithmResult("OSD", 2, 1.0f, 1.0f));
         results.add(new AlgorithmResult("HR", 0, 1.0f, 1.0f));
         results.add(new AlgorithmResult("ML", 0, 1.0f, 1.0f));
-        assertEquals(1, strategy.vote(results)); // Should be WARNING
+        assertEquals(1, strategy.vote(results, results.size())); // Should be WARNING
         
         // Test: Two out of two - majority achieved
         results.clear();
         results.add(new AlgorithmResult("OSD", 2, 1.0f, 1.0f));
         results.add(new AlgorithmResult("HR", 2, 1.0f, 1.0f));
-        assertEquals(2, strategy.vote(results));
+        assertEquals(2, strategy.vote(results, results.size()));
     }
 
     @Test
@@ -72,20 +72,20 @@ public class VotingStrategyTest {
         results.add(new AlgorithmResult("OSD", 2, 1.0f, 1.0f));
         results.add(new AlgorithmResult("HR", 2, 1.0f, 1.0f));
         results.add(new AlgorithmResult("ML", 2, 1.0f, 1.0f));
-        assertEquals(2, strategy.vote(results));
+        assertEquals(2, strategy.vote(results, results.size()));
         
         // Test: Not all algorithms report alarm - should not return ALARM
         results.clear();
         results.add(new AlgorithmResult("OSD", 2, 1.0f, 1.0f));
         results.add(new AlgorithmResult("HR", 2, 1.0f, 1.0f));
         results.add(new AlgorithmResult("ML", 0, 1.0f, 1.0f));
-        assertEquals(0, strategy.vote(results)); // Should be OK since not unanimous
+        assertEquals(0, strategy.vote(results, results.size())); // Should be OK since not unanimous
         
         // Test: One warning among alarms
         results.clear();
         results.add(new AlgorithmResult("OSD", 2, 1.0f, 1.0f));
         results.add(new AlgorithmResult("HR", 1, 1.0f, 1.0f));
-        assertEquals(1, strategy.vote(results)); // Should be WARNING
+        assertEquals(1, strategy.vote(results, results.size())); // Should be WARNING
     }
 
     @Test
@@ -97,27 +97,27 @@ public class VotingStrategyTest {
         // (2 * 1.0 * 1.0 + 2 * 1.0 * 1.0) / 2.0 = 2.0
         results.add(new AlgorithmResult("OSD", 2, 1.0f, 1.0f));
         results.add(new AlgorithmResult("HR", 2, 1.0f, 1.0f));
-        assertEquals(2, strategy.vote(results));
+        assertEquals(2, strategy.vote(results, results.size()));
         
         // Test: Weighted average between 0.5 and 1.5 should return WARNING (1)
         // (2 * 1.0 * 1.0 + 0 * 1.0 * 1.0) / 2.0 = 1.0
         results.clear();
         results.add(new AlgorithmResult("OSD", 2, 1.0f, 1.0f));
         results.add(new AlgorithmResult("HR", 0, 1.0f, 1.0f));
-        assertEquals(1, strategy.vote(results));
+        assertEquals(1, strategy.vote(results, results.size()));
         
         // Test: Weighted average < 0.5 should return OK (0)
         results.clear();
         results.add(new AlgorithmResult("OSD", 0, 1.0f, 1.0f));
         results.add(new AlgorithmResult("HR", 0, 1.0f, 1.0f));
-        assertEquals(0, strategy.vote(results));
+        assertEquals(0, strategy.vote(results, results.size()));
         
         // Test: Different weights
         // (2 * 1.0 * 2.0 + 0 * 1.0 * 1.0) / 3.0 = 1.333
         results.clear();
         results.add(new AlgorithmResult("OSD", 2, 1.0f, 2.0f)); // Higher weight
         results.add(new AlgorithmResult("HR", 0, 1.0f, 1.0f));
-        assertEquals(1, strategy.vote(results)); // Should be WARNING
+        assertEquals(1, strategy.vote(results, results.size())); // Should be WARNING
     }
 
     @Test
@@ -129,14 +129,14 @@ public class VotingStrategyTest {
         // (2 * 0.3 * 1.0 + 0 * 1.0 * 1.0) / 2.0 = 0.3
         results.add(new AlgorithmResult("ML", 2, 0.3f, 1.0f)); // Low confidence
         results.add(new AlgorithmResult("HR", 0, 1.0f, 1.0f));
-        assertEquals(0, strategy.vote(results)); // Should be OK due to low confidence
+        assertEquals(0, strategy.vote(results, results.size())); // Should be OK due to low confidence
         
         // Test: High confidence
         // (2 * 0.9 * 1.0 + 0 * 1.0 * 1.0) / 2.0 = 0.9
         results.clear();
         results.add(new AlgorithmResult("ML", 2, 0.9f, 1.0f)); // High confidence
         results.add(new AlgorithmResult("HR", 0, 1.0f, 1.0f));
-        assertEquals(1, strategy.vote(results)); // Should be WARNING
+        assertEquals(1, strategy.vote(results, results.size())); // Should be WARNING
     }
 
     @Test
@@ -157,7 +157,7 @@ public class VotingStrategyTest {
         List<AlgorithmResult> results = new ArrayList<>();
         
         // Empty list should return OK (0)
-        assertEquals(0, strategy.vote(results));
+        assertEquals(0, strategy.vote(results, results.size()));
         
         // Null list should return OK (0)
         assertEquals(0, strategy.vote(null));
