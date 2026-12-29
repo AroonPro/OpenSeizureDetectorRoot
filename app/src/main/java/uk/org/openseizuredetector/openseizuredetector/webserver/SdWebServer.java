@@ -263,14 +263,15 @@ public class SdWebServer extends NanoHTTPD {
                             while(mRecycledJa.length() > 0) mRecycledJa.remove(0);
                             PersistentFileLogger logger = mUtil.getFileLogger();
                             java.util.LinkedHashSet<String> names = new java.util.LinkedHashSet<>();
-                            File[] dirs = new File[] { logger.getDataLogDir(), logger.getLogDir() };
-                            for (File dir : dirs) {
-                                if (dir != null && dir.exists()) {
-                                    File[] logFiles = dir.listFiles();
-                                    if (logFiles != null) {
-                                        for (File f : logFiles) names.add(f.getName());
-                                    }
-                                }
+                            File dataDir = logger.getDataLogDir();
+                            File logDir = logger.getLogDir();
+                            File[] logFiles = (dataDir != null && dataDir.exists()) ? dataDir.listFiles() : null;
+                            if (logFiles != null) {
+                                for (File f : logFiles) names.add(f.getName());
+                            }
+                            logFiles = (logDir != null && logDir.exists()) ? logDir.listFiles() : null;
+                            if (logFiles != null) {
+                                for (File f : logFiles) names.add(f.getName());
                             }
                             for (String n : names) mRecycledJa.put(n);
                             mRecycledJo.put(KEY_LOG_FILE_LIST, mRecycledJa);
