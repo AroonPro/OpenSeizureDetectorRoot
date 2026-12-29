@@ -27,6 +27,12 @@ public class AWSdComms {
     
     // GC-Optimized: Pre-allocated buffer for binary transmission
     private final ByteBuffer mTransmitBuffer = ByteBuffer.allocateDirect(1024).order(ByteOrder.LITTLE_ENDIAN);
+    private byte[] mAccelPayloadA = new byte[0];
+    private byte[] mAccelPayloadB = new byte[0];
+    private boolean mAccelPayloadToggle = false;
+    private final byte[] mHrPayloadA = new byte[4];
+    private final byte[] mHrPayloadB = new byte[4];
+    private boolean mHrPayloadToggle = false;
 
     public AWSdComms(Context context) {
         this.mContext = context.getApplicationContext();
@@ -46,10 +52,16 @@ public class AWSdComms {
             mTransmitBuffer.putShort((short) data3D[i]);
         }
         
-        byte[] payload = new byte[mTransmitBuffer.position()];
+        int len = mTransmitBuffer.position();
+        byte[] payload = mAccelPayloadToggle ? mAccelPayloadA : mAccelPayloadB;
+        if (payload.length != len) {
+            payload = new byte[len];
+            if (mAccelPayloadToggle) mAccelPayloadA = payload; else mAccelPayloadB = payload;
+        }
+        mAccelPayloadToggle = !mAccelPayloadToggle;
         mTransmitBuffer.flip();
-        mTransmitBuffer.get(payload);
-        
+        mTransmitBuffer.get(payload, 0, len);
+
         mMessageClient.sendMessage(nodeId, PATH_ACCEL_BIN, payload);
     }
 
@@ -58,14 +70,15 @@ public class AWSdComms {
      */
     public void sendHeartRate(String nodeId, int hr) {
         if (nodeId == null) return;
-        
+
         mTransmitBuffer.clear();
         mTransmitBuffer.putInt(hr);
-        
-        byte[] payload = new byte[4];
+
+        byte[] payload = mHrPayloadToggle ? mHrPayloadA : mHrPayloadB;
+        mHrPayloadToggle = !mHrPayloadToggle;
         mTransmitBuffer.flip();
-        mTransmitBuffer.get(payload);
-        
+        mTransmitBuffer.get(payload, 0, 4);
+
         mMessageClient.sendMessage(nodeId, PATH_HR_DATA, payload);
     }
 }
