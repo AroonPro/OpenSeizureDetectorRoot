@@ -344,17 +344,30 @@ public class SdData implements Parcelable {
         return toDataString(includeRawData);
     }
 
+    private static final ThreadLocal<JSONObject> TL_JSON_OBJ = ThreadLocal.withInitial(JSONObject::new);
+    private static final ThreadLocal<JSONArray> TL_SIMPLE_SPEC_ARR = ThreadLocal.withInitial(JSONArray::new);
+    private static final ThreadLocal<JSONArray> TL_RAW_ARR = ThreadLocal.withInitial(JSONArray::new);
+    private static final ThreadLocal<JSONArray> TL_RAW3D_ARR = ThreadLocal.withInitial(JSONArray::new);
+    private static final ThreadLocal<SimpleDateFormat> TL_DATE_FMT =
+            ThreadLocal.withInitial(() -> new SimpleDateFormat("dd-MM-yyyy HH:mm:ss", Locale.getDefault()));
+    private static final ThreadLocal<SimpleDateFormat> TL_DATE_STR_FMT =
+            ThreadLocal.withInitial(() -> new SimpleDateFormat("yyyyMMdd'T'HHmmss", Locale.getDefault()));
+
+    private static void clearJsonArray(JSONArray arr) {
+        while (arr.length() > 0) {
+            arr.remove(arr.length() - 1);
+        }
+    }
+
     public String toDatapointJSON() {
         String retval;
         retval = "SdData.toDatapointJSON() Output";
         try {
-            JSONObject jsonObj = new JSONObject();
+            JSONObject jsonObj = TL_JSON_OBJ.get();
             if (dataTimeMillis != 0) {
-                SimpleDateFormat dateFormat = new SimpleDateFormat("dd-MM-yyyy HH:mm:ss", Locale.getDefault());
-                SimpleDateFormat dateStrFormat = new SimpleDateFormat("yyyyMMdd'T'HHmmss", Locale.getDefault());
                 Date date = new Date(dataTimeMillis);
-                jsonObj.put("dataTime", dateFormat.format(date));
-                jsonObj.put("dataTimeStr", dateStrFormat.format(date));
+                jsonObj.put("dataTime", TL_DATE_FMT.get().format(date));
+                jsonObj.put("dataTimeStr", TL_DATE_STR_FMT.get().format(date));
             } else {
                 jsonObj.put("dataTimeStr", "00000000T000000");
                 jsonObj.put("dataTime", "00-00-00 00:00:00");
@@ -375,19 +388,22 @@ public class SdData implements Parcelable {
             jsonObj.put("averageHrAv", mAverageHrAverage);
             jsonObj.put("o2Sat", mO2Sat);
             jsonObj.put("pSeizure", mPseizure);
-            JSONArray arr = new JSONArray();
+            JSONArray arr = TL_SIMPLE_SPEC_ARR.get();
+            clearJsonArray(arr);
             for (int i = 0; i < simpleSpec.length; i++) {
                 arr.put(simpleSpec[i]);
             }
             jsonObj.put("simpleSpec", arr);
-            JSONArray rawArr = new JSONArray();
+            JSONArray rawArr = TL_RAW_ARR.get();
+            clearJsonArray(rawArr);
             for (int i = 0; i < rawData.length; i++) {
                 rawArr.put(rawData[i]);
             }
             //Log.v(TAG,"rawData[0]="+rawData[0]+", rawArr[0]="+rawArr.getDouble(0));
             jsonObj.put("rawData", rawArr);
 
-            JSONArray raw3DArr = new JSONArray();
+            JSONArray raw3DArr = TL_RAW3D_ARR.get();
+            clearJsonArray(raw3DArr);
             for (int i = 0; i < rawData3D.length; i++) {
                 raw3DArr.put(rawData3D[i]);
             }
