@@ -36,6 +36,7 @@ import androidx.core.app.NotificationCompat;
 import androidx.preference.PreferenceManager;
 
 import uk.org.openseizuredetector.openseizuredetector.data.SdData;
+import uk.org.openseizuredetector.openseizuredetector.data.AlarmState;
 import uk.org.openseizuredetector.openseizuredetector.datasource.SdDataReceiver;
 import uk.org.openseizuredetector.openseizuredetector.datasource.SdDataSource;
 import uk.org.openseizuredetector.openseizuredetector.webserver.SdWebServer;
@@ -138,7 +139,17 @@ public abstract class SdServer extends Service implements SdDataReceiver {
             // Pass to algorithms
             int newState = mSeizureDetector.processData(mSdData);
             mSdData.alarmState = newState;
-            
+
+            // Ensure FAULT state has a human-readable cause (skel #379 parity, minimal)
+            if (mSdData.alarmState == AlarmState.FAULT
+                    && (mSdData.faultCause == null || mSdData.faultCause.isEmpty())) {
+                mSdData.faultCause = mSdData.mAlgFaultStanding ? "Algorithm Fault" : "Data Source Fault";
+            }
+            if (mSdData.alarmState == AlarmState.FAULT
+                    && (mSdData.alarmPhrase == null || mSdData.alarmPhrase.isEmpty())) {
+                mSdData.alarmPhrase = "Fault";
+            }
+
             // Forensic persistence
             if (mLm != null) mLm.logData(mSdData);
             
