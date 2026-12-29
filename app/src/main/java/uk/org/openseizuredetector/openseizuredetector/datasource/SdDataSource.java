@@ -326,4 +326,29 @@ public abstract class SdDataSource {
     protected void showToast(String msg) {
         mHandler.post(() -> Toast.makeText(mContext, msg, Toast.LENGTH_LONG).show());
     }
+
+    /**
+     * Central datasource factory (single source of truth).
+     * Frontend selects DataSource pref; root creates matching datasource.
+     */
+    public static SdDataSource createFromName(Context context, Handler handler, SdDataReceiver receiver, String dataSourceName) {
+        if (dataSourceName == null) dataSourceName = "Phone";
+        switch (dataSourceName) {
+            case "AndroidWear":
+                return new SdDataSourceAwReceiver(context, handler, receiver);
+            case "Garmin":
+                return new SdDataSourceGarmin(context, handler, receiver);
+            case "BLE":
+                return new SdDataSourceBLE(context, handler, receiver);
+            case "BLE2":
+                return new SdDataSourceBLE2(context, handler, receiver);
+            case "Pebble":
+                return new SdDataSourcePebble(context, handler, receiver);
+            case "Network":
+                return new SdDataSourceNetwork(context, handler, receiver);
+            case "Phone":
+            default:
+                return new SdDataSourcePhone(context, handler, receiver);
+        }
+    }
 }

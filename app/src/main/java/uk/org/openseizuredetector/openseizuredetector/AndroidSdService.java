@@ -19,11 +19,13 @@ package uk.org.openseizuredetector.openseizuredetector;
 
 import android.Manifest;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
 import android.os.IBinder;
 import android.util.Log;
+import androidx.preference.PreferenceManager;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.lifecycle.MutableLiveData;
@@ -74,7 +76,9 @@ public class AndroidSdService extends SdServer {
 
     @Override
     protected SdDataSource createDataSource() {
-        return new SdDataSourcePhone(getApplicationContext(), mHandler, this);
+        SharedPreferences sp = PreferenceManager.getDefaultSharedPreferences(getApplicationContext());
+        String dataSourceName = sp.getString("DataSource", "Phone");
+        return SdDataSource.createFromName(getApplicationContext(), mHandler, this, dataSourceName);
     }
 
     @Override
