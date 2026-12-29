@@ -355,6 +355,25 @@ public class OsdUtil {
         }
     }
 
+    private static final String[] DATE_FORMATS = {
+            "yyyy-MM-dd'T'HH:mm:ss'Z'",
+            "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
+            "yyyy-MM-dd'T'HH:mm:ss",
+            "yyyy-MM-dd'T'HH:mm:ss.SSS",
+            "yyyy-MM-dd HH:mm:ss",
+            "yyyy-MM-dd HH:mm:ss.SSS"
+    };
+    private static final ThreadLocal<SimpleDateFormat[]> DATE_FORMATTERS = ThreadLocal.withInitial(() -> {
+        SimpleDateFormat[] arr = new SimpleDateFormat[DATE_FORMATS.length];
+        for (int i = 0; i < DATE_FORMATS.length; i++) {
+            arr[i] = new SimpleDateFormat(DATE_FORMATS[i], Locale.UK);
+            arr[i].setLenient(false);
+        }
+        return arr;
+    });
+    private static final java.util.regex.Pattern TZ_OFFSET_PATTERN =
+            java.util.regex.Pattern.compile("[+-]\\d{2}:\\d{2}$");
+
     public Date string2date(String dateStr) {
         if (dateStr == null || dateStr.trim().isEmpty()) return null;
 
@@ -362,20 +381,10 @@ public class OsdUtil {
             return new Date(Long.parseLong(dateStr));
         } catch (NumberFormatException ignored) {}
 
-        String[] dateFormats = {
-            "yyyy-MM-dd'T'HH:mm:ss'Z'",
-            "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
-            "yyyy-MM-dd'T'HH:mm:ss",
-            "yyyy-MM-dd'T'HH:mm:ss.SSS",
-            "yyyy-MM-dd HH:mm:ss",
-            "yyyy-MM-dd HH:mm:ss.SSS"
-        };
-
-        for (String format : dateFormats) {
+        String cleanedDateStr = TZ_OFFSET_PATTERN.matcher(dateStr).replaceAll("");
+        SimpleDateFormat[] formatters = DATE_FORMATTERS.get();
+        for (SimpleDateFormat dateFormat : formatters) {
             try {
-                SimpleDateFormat dateFormat = new SimpleDateFormat(format, Locale.UK);
-                dateFormat.setLenient(false);
-                String cleanedDateStr = dateStr.replaceAll("[+-]\\d{2}:\\d{2}$", "");
                 return dateFormat.parse(cleanedDateStr);
             } catch (ParseException ignored) {}
         }
