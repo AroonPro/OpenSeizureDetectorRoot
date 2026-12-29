@@ -64,7 +64,6 @@ import java.util.UUID;
 import co.beeline.android.bluetooth.currenttimeservice.CurrentTimeService;
 
 
-import uk.org.openseizuredetector.BLEScanActivity;
 /**
  * A data source that registers for BLE GATT notifications from a device and
  * waits to be notified of data being available.
@@ -166,9 +165,16 @@ public class SdDataSourceBLE2 extends SdDataSource {
         mUtil.writeMemoryLog("SdDataSourceBLE2.start");
 
         if (mBleDeviceAddr == "" || mBleDeviceAddr == null) {
-            final Intent intent = new Intent(this.mContext, BLEScanActivity.class);
-            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            mContext.startActivity(intent);
+            Intent intent = null;
+            try {
+                intent = new Intent(this.mContext, Class.forName("uk.org.openseizuredetector.BLEScanActivity"));
+            } catch (ClassNotFoundException e) {
+                Log.e(TAG, "BLEScanActivity not found: " + e.getMessage());
+            }
+            if (intent != null) {
+                intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                mContext.startActivity(intent);
+            }
         }
 
         // Note, these values are set in BleScanActivity and written to shared preferences, which
