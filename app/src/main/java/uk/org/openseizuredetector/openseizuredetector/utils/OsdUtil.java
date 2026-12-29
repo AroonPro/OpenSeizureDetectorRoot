@@ -148,7 +148,12 @@ public class OsdUtil {
                 return uk.org.openseizuredetector.openseizuredetector.SdServer.class;
             }
         }
-        return uk.org.openseizuredetector.openseizuredetector.AndroidSdService.class;
+        try {
+            return Class.forName("uk.org.openseizuredetector.openseizuredetector.AndroidSdService");
+        } catch (ClassNotFoundException e) {
+            Log.e(TAG, "AndroidSdService class not found: " + e.getMessage());
+            return uk.org.openseizuredetector.openseizuredetector.SdServer.class;
+        }
     }
 
     public static void applyTheme(Context context) {
