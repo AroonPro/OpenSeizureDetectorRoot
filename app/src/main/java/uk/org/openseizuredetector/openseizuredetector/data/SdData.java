@@ -141,6 +141,7 @@ public class SdData implements Parcelable {
 
     public boolean watchConnected = false;
     public boolean watchAppRunning = false;
+    public boolean mWatchOnBody = true;
     public boolean serverOK = false;
 
     public boolean mAlgFaultStanding = false;

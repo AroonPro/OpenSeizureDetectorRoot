@@ -8,10 +8,11 @@ import android.hardware.SensorManager;
 import android.os.Handler;
 import uk.org.openseizuredetector.openseizuredetector.data.logging.Log;
 import uk.org.openseizuredetector.openseizuredetector.sensors.HeartRateSensor;
+import uk.org.openseizuredetector.openseizuredetector.sensors.OffBodyDetectSensor;
 
 /**
  * SdDataSourceAw - Watch-side sensor datasource.
- * Based on SdDataSourcePhone routine, with full watch sensor input (adds HR/O2).
+ * Based on SdDataSourcePhone routine, with full watch sensor input (HR/O2/off-body).
  * GC Policy: no allocations in high-frequency accel callback.
  */
 public class SdDataSourceAw extends SdDataSource implements SensorEventListener {
@@ -20,6 +21,7 @@ public class SdDataSourceAw extends SdDataSource implements SensorEventListener 
     private SensorManager mSensorManager;
     private Sensor mAccelSensor;
     private HeartRateSensor mHeartRateSensor;
+    private OffBodyDetectSensor mOffBodySensor;
 
     // Same 25Hz downsample routine as phone datasource.
     private static final long TARGET_PERIOD_NS = 40_000_000L; // 40ms = 25Hz
@@ -31,6 +33,18 @@ public class SdDataSourceAw extends SdDataSource implements SensorEventListener 
         super(context, handler, sdDataReceiver);
         mName = "AndroidWear";
         mSdData.mSampleFreq = 25;
+        initialiseAuxSensors(context);
+    }
+
+    private void initialiseAuxSensors(Context context) {
+        // Watch-specific additions over phone datasource.
+        mHeartRateSensor = new HeartRateSensor(context, mSdData, 1000000, 5000000);
+        mOffBodySensor = new OffBodyDetectSensor(context, 0, 0);
+        mOffBodySensor.setOffBodyListener(onBody -> {
+            if (mSdData != null) {
+                mSdData.mWatchOnBody = onBody;
+            }
+        });
     }
 
     @Override
@@ -45,12 +59,15 @@ public class SdDataSourceAw extends SdDataSource implements SensorEventListener 
             }
         }
 
-        // HR is watch-specific addition over phone datasource.
         try {
-            mHeartRateSensor = new HeartRateSensor(mContext, mSdData, 1000000, 5000000);
-            mHeartRateSensor.startListening();
+            if (mHeartRateSensor != null) mHeartRateSensor.startListening();
         } catch (Exception e) {
             Log.e(TAG, "HR sensor start failed: " + e.getMessage());
+        }
+        try {
+            if (mOffBodySensor != null) mOffBodySensor.startListening();
+        } catch (Exception e) {
+            Log.e(TAG, "Off-body sensor start failed: " + e.getMessage());
         }
         // O2/SpO2 is provided by HealthConnect/other sources into mSdData; no direct sensor here.
 
@@ -62,12 +79,15 @@ public class SdDataSourceAw extends SdDataSource implements SensorEventListener 
         if (mSensorManager != null) {
             mSensorManager.unregisterListener(this);
         }
-        if (mHeartRateSensor != null) {
-            try {
-                mHeartRateSensor.stopListening();
-            } catch (Exception e) {
-                Log.e(TAG, "HR sensor stop failed: " + e.getMessage());
-            }
+        try {
+            if (mHeartRateSensor != null) mHeartRateSensor.stopListening();
+        } catch (Exception e) {
+            Log.e(TAG, "HR sensor stop failed: " + e.getMessage());
+        }
+        try {
+            if (mOffBodySensor != null) mOffBodySensor.stopListening();
+        } catch (Exception e) {
+            Log.e(TAG, "Off-body sensor stop failed: " + e.getMessage());
         }
         super.stop();
     }
