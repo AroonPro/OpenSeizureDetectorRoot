@@ -174,7 +174,7 @@ dependencies {
     //androidTestImplementation 'androidx.test.espresso:espresso-core:3.1.1'
     //androidTestImplementation 'androidx.test.espresso:espresso-intents:3.1.1'
     implementation 'com.techyourchance:threadposter:1.0.1'
-    implementation 'com.jcraft:jsch:0.1.55'
+    implementation 'com.github.mwiede:jsch:0.2.17'
     implementation 'androidx.health:health-services-client:1.0.0'
     implementation 'com.google.android.material:material'
     implementation "com.github.RideBeeline:android-bluetooth-current-time-service:0.1.2"
