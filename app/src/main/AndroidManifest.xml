@@ -22,11 +22,11 @@
     <application
         android:name=".OsdApplication"
         android:allowBackup="true"
-        android:icon="@mipmap/ic_launcher"
+        android:icon="@drawable/icon_24x24"
         android:label="@string/app_name"
-        android:roundIcon="@mipmap/ic_launcher_round"
+        android:roundIcon="@drawable/icon_24x24"
         android:supportsRtl="true"
-        android:theme="@style/Theme.OpenSeizureDetector"
+        android:theme="@style/AppTheme"
         android:usesCleartextTraffic="true"
         tools:targetApi="31">
 
