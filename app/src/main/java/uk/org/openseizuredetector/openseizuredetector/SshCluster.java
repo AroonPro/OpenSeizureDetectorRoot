@@ -19,6 +19,7 @@ public class SshCluster {
     public boolean adbDebugEnabled = false;
     public int adbPort = 5555;
     public String passkey = ""; // Added for Gist-based auth/verification
+    public String hostKey = ""; // known_hosts line or host public key for verification
 
     public SshCluster() {}
 
@@ -34,6 +35,7 @@ public class SshCluster {
         jo.put("adbDebugEnabled", adbDebugEnabled);
         jo.put("adbPort", adbPort);
         jo.put("passkey", passkey);
+        jo.put("hostKey", hostKey);
 
         JSONArray ja = new JSONArray();
         for (String t : tunnels) {
@@ -55,6 +57,7 @@ public class SshCluster {
         cluster.adbDebugEnabled = jo.optBoolean("adbDebugEnabled", false);
         cluster.adbPort = jo.optInt("adbPort", 5555);
         cluster.passkey = jo.optString("passkey", "");
+        cluster.hostKey = jo.optString("hostKey", "");
 
         JSONArray ja = jo.optJSONArray("tunnels");
         if (ja != null) {

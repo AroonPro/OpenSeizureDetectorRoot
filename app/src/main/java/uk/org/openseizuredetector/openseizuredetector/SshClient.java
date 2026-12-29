@@ -17,13 +17,11 @@
 
 package uk.org.openseizuredetector.openseizuredetector;
 
-import android.annotation.SuppressLint;
 import android.content.Context;
 import android.util.Log;
 
 import com.android.volley.Request;
 import com.android.volley.RequestQueue;
-import com.android.volley.toolbox.HurlStack;
 import com.android.volley.toolbox.JsonObjectRequest;
 import com.android.volley.toolbox.Volley;
 import com.jcraft.jsch.ChannelExec;
@@ -32,16 +30,10 @@ import com.jcraft.jsch.Session;
 
 import org.json.JSONObject;
 
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
-import java.security.SecureRandom;
-import java.security.cert.X509Certificate;
 import java.util.Properties;
-
-import javax.net.ssl.HttpsURLConnection;
-import javax.net.ssl.SSLContext;
-import javax.net.ssl.TrustManager;
-import javax.net.ssl.X509TrustManager;
 
 /**
  * SshClient - Robust SSH tunnelling for Wear OS.
@@ -62,7 +54,6 @@ public class SshClient {
     private static final int REMOTE_COMMAND_TIMEOUT_MS = 5000;
     private static final int CLEANUP_DELAY_MS = 1000;
     private static final int COMMAND_EXECUTION_DELAY_MS = 500;
-    private static final String SSL_PROTOCOL = "SSL";
 
     private final Context mContext;
     private final RequestQueue mQueue;
@@ -73,24 +64,7 @@ public class SshClient {
     public SshClient(Context context) {
         this.mContext = context.getApplicationContext();
         this.mSettingsManager = new EncryptedSettingsManager(mContext);
-        this.mQueue = createInsecureVolleyQueue(mContext);
-    }
-
-    @SuppressLint("CustomX509TrustManager")
-    private RequestQueue createInsecureVolleyQueue(Context context) {
-        try {
-            TrustManager[] trustAllCerts = new TrustManager[]{
-                new X509TrustManager() {
-                    public X509Certificate[] getAcceptedIssuers() { return new X509Certificate[0]; }
-                    public void checkClientTrusted(X509Certificate[] certs, String authType) {}
-                    public void checkServerTrusted(X509Certificate[] certs, String authType) {}
-                }
-            };
-            SSLContext sc = SSLContext.getInstance(SSL_PROTOCOL);
-            sc.init(null, trustAllCerts, new SecureRandom());
-            HttpsURLConnection.setDefaultSSLSocketFactory(sc.getSocketFactory());
-            return Volley.newRequestQueue(context, new HurlStack(null, sc.getSocketFactory()));
-        } catch (Exception e) { return Volley.newRequestQueue(context); }
+        this.mQueue = Volley.newRequestQueue(mContext);
     }
 
     public void connectAndUploadConfig(final SshCluster cluster, final boolean forceRestart, final SshCallback callback) {
@@ -107,10 +81,16 @@ public class SshClient {
                 if (key.exists()) jsch.addIdentity(key.getAbsolutePath());
                 else if (cluster.ppk != null && !cluster.ppk.isEmpty()) jsch.addIdentity("osd_key", cluster.ppk.getBytes(StandardCharsets.UTF_8), null, null);
 
+                String hostKey = cluster.hostKey == null ? "" : cluster.hostKey.trim();
+                if (hostKey.isEmpty()) {
+                    throw new IllegalStateException("SSH host key not configured; refusing insecure connection.");
+                }
+                jsch.setKnownHosts(new ByteArrayInputStream(hostKey.getBytes(StandardCharsets.UTF_8)));
+
                 Log.i(TAG, "Connecting to " + cluster.host + ":" + cluster.port + " as " + cluster.user);
                 mSession = jsch.getSession(cluster.user, cluster.host, cluster.port);
                 Properties config = new Properties();
-                config.put("StrictHostKeyChecking", "no");
+                config.put("StrictHostKeyChecking", "yes");
                 config.put("kex", KEX_ALGS);
                 config.put("server_host_key", HOST_KEY_ALGS);
                 config.put("PubkeyAcceptedAlgorithms", PUBKEY_ALGS);
