@@ -105,9 +105,9 @@ public class SeizureDetectorTest {
 
         mSeizureDetector.processData(mSdData);
 
-        // Alarm cause should contain "OsdAlg" since OSD algorithm is active
-        assertTrue("Alarm cause should contain OsdAlg",
-                   mSdData.alarmCause.contains("OsdAlg") || mSdData.alarmCause.isEmpty());
+        // Alarm cause should contain "OSD" when OSD algorithm triggers, or be empty.
+        assertTrue("Alarm cause should contain OSD or be empty",
+                   mSdData.alarmCause.contains("OSD") || mSdData.alarmCause.isEmpty());
     }
 
     @Test

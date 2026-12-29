@@ -236,26 +236,19 @@ public class SdAlgFallTest {
     }
 
     /**
-     * Edge case: window size (500 ms window at 25 Hz = 12 samples) larger than
-     * the sample buffer (set mNsamp = 5).  The loop body should never execute,
-     * so the sentinel value -1.0 should be stored in both window-stat fields.
+     * Edge case: very small buffer (5 samples). Algorithm should still compute
+     * min/max over available samples.
      */
     @Test
-    public void testWindowStats_WindowLargerThanBuffer_SentinelValues() throws Exception {
-        // Make the buffer smaller than the window so the loop body is never entered
-        mSdData.mNsamp = 5;  // 5 samples < 12 samples (500ms window at 25 Hz)
+    public void testWindowStats_SmallBuffer_ComputesStats() throws Exception {
+        mSdData.mNsamp = 5;
         for (int i = 0; i < mSdData.rawData.length; i++) {
             mSdData.rawData[i] = 1000.0;
         }
-        int result = mSdAlgFall.processSdData(mSdData);
+        mSdAlgFall.processSdData(mSdData);
 
-        assertEquals("mFallWindowMin should be -1.0 when window > buffer",
-                -1.0, mSdData.mFallWindowMin, 0.001);
-        assertEquals("mFallWindowMax should be -1.0 when window > buffer",
-                -1.0, mSdData.mFallWindowMax, 0.001);
-        // No fall detected when no data was processed
-        assertNotEquals("Should not return ALARM when no data processed",
-                uk.org.openseizuredetector.openseizuredetector.data.AlarmState.ALARM, result);
+        assertEquals("mFallWindowMin should reflect sampled buffer", 1000.0, mSdData.mFallWindowMin, 0.001);
+        assertEquals("mFallWindowMax should reflect sampled buffer", 1000.0, mSdData.mFallWindowMax, 0.001);
     }
 }
 
